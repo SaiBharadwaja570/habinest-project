@@ -1,6 +1,7 @@
 // Multer is a node.js middleware for handling multipart/form-data, which is primarily used for uploading files.
 
 // Multer helps your server understand and grab the file when a user uploads it
+import {randomUUID} from "node:crypto"
 import multer from "multer"
 const storage = multer.diskStorage({
   
@@ -8,11 +9,11 @@ const storage = multer.diskStorage({
     cb(null, './public/temp/'); // Ensure this folder exists or create it
   },
     filename: function (req, file, cb) {
-      cb(null, file.originalname)
+      cb(null, randomUUID())
     }
   })
   const upload = multer({ 
-    storage,
+    storage, limits:{fileSize:5000000},
 })
 
   export default upload;

@@ -1,3 +1,4 @@
+import Assistant from '../components/Assistant'
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -5,6 +6,7 @@ import { Home, Search, Bookmark, User, Settings, LogOut, MapPin, Users, Star } f
 
 export default function FilterListingPage() {
   const navigate = useNavigate();
+  const [revision,refresh]=useState(0)
   const [listings, setListings] = useState([]);
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(50000);
@@ -55,7 +57,7 @@ export default function FilterListingPage() {
     };
 
     fetchListings();
-  }, [debouncedSearch, minPrice, maxPrice, genderFilter]);
+  }, [debouncedSearch, minPrice, maxPrice, genderFilter, revision]);
 
 
 
@@ -139,7 +141,7 @@ export default function FilterListingPage() {
                     )}
                   </div>
         </div>
-      </header>
+      </header><div className="max-w-7xl mx-auto px-4 pt-6"><Assistant listings={listings} refresh={()=>refresh(n=>n+1)}/></div>
 
       {/* Filters & Listings */}
       <div className="max-w-7xl mx-auto px-4 py-8">
@@ -310,3 +312,4 @@ export default function FilterListingPage() {
     </div>
   );
 }
+

@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+**/__pycache__
+**/index.json
+backend/public
+**/*.log

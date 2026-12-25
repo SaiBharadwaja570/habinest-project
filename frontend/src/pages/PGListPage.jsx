@@ -1,3 +1,4 @@
+import Assistant from '../components/Assistant'
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Button } from "../components/ui/button";
@@ -113,7 +114,7 @@ export default function PGListPage() {
             </div>
           </div>
         </div>
-      </header>
+      </header><div className="max-w-7xl mx-auto px-4 pt-6"><Assistant listings={pgList} refresh={fetchMyPgs} ownerPage/></div>
 
       <div className="p-8 max-w-3xl mx-auto space-y-6">
         {pgList.length === 0 ? (
@@ -237,3 +238,4 @@ export default function PGListPage() {
     </div>
   );
 }
+

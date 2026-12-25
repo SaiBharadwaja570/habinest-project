@@ -9,6 +9,9 @@ from catalog import public_listings
 
 class ServiceTests(unittest.TestCase):
     def setUp(self):
+        offline = patch("rag.keys",return_value=(None,None))
+        offline.start()
+        self.addCleanup(offline.stop)
         self.client = TestClient(main.app)
         sample = {"_id": "a" * 24, "name": "Sample House", "address": "Sample Road",
                   "priceRange": 5000, "sharingType": "Double", "gender": "Coliving",
@@ -53,4 +56,32 @@ class ServiceTests(unittest.TestCase):
             result = self.client.post("/v1/ask", json={"question": "What is the rent?"}).json()
         self.assertEqual(result["answer"], "The rent is 5000 [1].")
         self.assertEqual(result["sources"][0]["_id"], source["_id"])
+
+
+    def test_faiss_chain(self):
+        import rag
+        rag.build.cache_clear()
+        rag.vectors.clear()
+        rag.query_vector.cache_clear()
+        with patch.object(rag,"keys",return_value=("test","test")), patch.object(rag.client,"post") as post:
+            def send(url,headers,json):
+                from unittest.mock import Mock
+                response=Mock()
+                if "voyageai" in url:
+                    values=[[1,0],[0,1]] if json["input_type"]=="document" else [[0,1]]
+                    body={"data":[{"index":i,"embedding":v} for i,v in enumerate(values)]}
+                else:
+                    body={"candidates":[{"content":{"parts":[{"text":"Rent is 8000 [1]."}]}}]}
+                response.json.return_value=body
+                return response
+            post.side_effect=send
+            for _ in range(2):
+                data=self.client.post("/v1/ask",json={"question":"find a room"}).json()
+                self.assertEqual(data["sources"][0]["priceRange"],8000)
+                self.assertEqual(data["answer"],"Rent is 8000 [1].")
+                self.assertIn("Gemini",data["engine"])
+            self.assertEqual(post.call_count,4)
+        rag.build.cache_clear()
+        rag.vectors.clear()
+        rag.query_vector.cache_clear()
 

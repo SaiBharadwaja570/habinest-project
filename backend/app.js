@@ -24,7 +24,7 @@ app.use(cors({
 
 
 //The express.static() is a built-in middleware function in Express.js that allows you to serve static files (like images, HTML, CSS, and JavaScript) directly to the client.
-app.use(express.static("public"))
+app.use(express.static("public", {fallthrough:true, index:false}))
 
 // to perform crud option on users cookies
 
@@ -45,3 +45,4 @@ app.use('/api/visits', visitRouter);
 app.use('/api/ratings', ratingsRouter);
 
 export default app;
+

@@ -7,8 +7,8 @@ import ApiResponse from "../utils/ApiResponse.js";
 // Common cookie options
 const cookieOptions = {
     httpOnly: true,
-    secure: true, // use HTTPS in production
-    sameSite: 'None', // helps prevent CSRF, good for most use cases
+    secure: process.env.LOCAL_DEMO !== "1" && process.env.LOCAL_LOOPBACK !== "1", // use HTTPS in production
+    sameSite: process.env.LOCAL_DEMO || process.env.LOCAL_LOOPBACK ? 'Lax' : 'None', // helps prevent CSRF, good for most use cases
     expires: new Date(Date.now() + 1000 * 60 * 60 * 24), // 1 day
 };
   
@@ -237,3 +237,4 @@ export {
     updateAccountPhone,
     updateAccountName
 };
+

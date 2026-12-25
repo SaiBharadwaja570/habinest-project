@@ -9,6 +9,10 @@ cloudinary.config({
 
 const uploadImageOnCloudinary =async (localFilePath) => {
   try {
+    if (process.env.LOCAL_DEMO === "1") {
+      fs.unlinkSync(localFilePath)
+      return {url:"/p1.jpg"}
+    }
     if(!localFilePath) return null;
     const response = await cloudinary.uploader.upload(
       localFilePath,

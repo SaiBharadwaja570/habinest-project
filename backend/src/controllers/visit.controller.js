@@ -28,7 +28,7 @@ const showVisit = async(req,res) => {
     const owner = req.user;
     const myPgIds = owner.myPg;
     if (!myPgIds || myPgIds.length === 0) {
-        return res.status(200).json(new ApiResponse(200, "No PGs found for this user", []));
+        return res.status(200).json(new ApiResponse(200, [], "No PGs found for this user"));
     }
     const visits = await Visit.find({ pgId: { $in: myPgIds } });
     return res.status(200).json(new ApiResponse(200, visits ,"Visits fetched"));

@@ -1,3 +1,4 @@
+
 import React, {useState, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
 import { Home, Search, Bookmark, User, Settings, LogOut } from "lucide-react";
@@ -115,20 +116,12 @@ const Navbar = () => {
 
 // Home Page Body
 const HomePage = () => {
-  const featuredPGs = [
-    {
-      name: "Zolo Highstreet",
-      location: "Electronic City, Bangalore",
-      price: "₹8500/month",
-      image: "/zh.jpg",
-    },
-    {
-      name: "Sr Comforts Coliving",
-      location: "Neeladri Nagar, Bangalore",
-      price: "₹8700/month",
-      image: "/cO.jpg",
-    },
-  ];
+  const [featuredPGs,setFeatured]=useState([])
+  useEffect(()=>{
+    fetch("/api/pg").then(r=>r.json()).then(({data})=>setFeatured(data.slice(0,2).map(h=>({
+      name:h.name,location:h.address,image:h.photo,price:"₹"+h.priceRange+"/month"
+    })))).catch(()=>setFeatured([]))
+  },[])
 
   const testimonials = [
     {
@@ -161,7 +154,7 @@ const HomePage = () => {
     <div className="min-h-screen bg-gradient-to-br from-[#E4DFDA] to-[#69995D]/10">
       <Navbar/>
 
-      <main className="max-w-7xl mx-auto px-4 py-12">
+      <main className="max-w-7xl mx-auto px-4 py-8">
         <section className="mb-12">
           <h2 className="text-[#504B3A] text-2xl font-semibold mb-6">Featured PGs</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -269,3 +262,6 @@ const HomePage = () => {
 };
 
 export default HomePage;
+
+
+
