@@ -1,141 +1,122 @@
-# 🏡 Habinest – Personalized PG Discovery Platform
+# 🏡 Habinest
 
-Habinest is a comprehensive full-stack web application designed to help students and professionals discover, filter, and manage Paying Guest (PG) accommodations. The platform offers a seamless experience for both users searching for PGs and admins managing listings, with features like smart search, interactive maps, user profiles, and a robust admin panel.
+**Find a paying guest (PG) room by filtering, browsing a map, or just asking.** Habinest helps renters discover and save PG accommodation and helps owners manage their listings and visit requests.
 
----
+### [▶ Open the live app](https://habinest-1072401835926.us-central1.run.app/filter)
 
-## ✨ Key Features (Detailed)
-- **Personalized Search:** Filter PGs by location, price, sharing type, distance, rating, and more to find the perfect match for your needs.
-- **Real-Time Suggestions:** Debounced search with instant suggestions as you type, making discovery fast and intuitive.
-- **Interactive Maps:** View PG locations on an interactive map powered by OpenStreetMap and React-Leaflet, with geocoding and advanced queries.
-- **User Authentication & Profiles:** Secure signup and login (email/password), multi-step onboarding, and profile management (edit name, email, location, password).
-- **Bookmarks & Reviews:** Save favorite PGs for later, leave ratings and reviews, and view detailed PG information including image galleries and amenities.
-- **Admin Panel:** Admins can add, edit, or remove PG listings, manage user inquiries, and oversee platform content.
-- **Inquiry System:** Users can contact PG owners directly through the platform for bookings or questions.
-- **Responsive Design:** Fully optimized for desktop devices and modern UI/UX.
-- **Notifications & Confirmations:** Toast notifications for actions (success, error, info) and confirmation dialogs for sensitive operations.
+The first load can take up to a minute while the server wakes up.
 
----
+| Guide | Read it to |
+|---|---|
+| 📐 [Architecture](architecture.md) | Understand the design, AI flow, data model and full API, with interview questions |
+| 💻 [Local setup](setup.md) | Run the app on your computer and test a change |
+| 🚀 [Deployment](deployment.md) | Release to Google Cloud Run, verify and roll back |
 
-## 🧱 Tech Stack (Expanded)
-### Frontend
-- **React.js:** Component-based UI development
-- **Tailwind CSS:** Utility-first CSS framework for rapid styling
-- **React Router:** Client-side routing
-- **React-Leaflet & Leaflet.js:** Interactive maps and geolocation
-- **OpenStreetMap, Nominatim API, Overpass API:** Map data and geocoding
-- **TypeScript:** (Optional) Type safety and better developer experience
+**On this page:** [Features](#features) · [Architecture](#architecture) · [User journeys](#user-journeys) · [AI assistant](#ai-assistant) · [Data model](#data-model) · [Quick start](#quick-start) · [Release pipeline](#release-pipeline) · [Contributing](#contributing)
 
-### Backend
-- **Node.js & Express.js:** RESTful API server
-- **MongoDB & Mongoose:** NoSQL database and object modeling
-- **JWT Authentication:** Secure user sessions
-- **Cloudinary:** Image upload and management
-- **Bcrypt:** Password hashing
-- **dotenv, cors:** Environment config and CORS handling
+## Features
 
-### Dev Tools
-- **Git & GitHub:** Version control
-- **Postman:** API testing
-- **ESLint, Prettier:** Code quality and formatting
-- **Docker:** (Optional) Containerization for deployment
+| Who | What they can do |
+|---|---|
+| **Guest** | Browse, filter by rent, area, sharing and gender category, view the map, read reviews and chat with the assistant |
+| **Renter** | Save listings, request a visit and leave a review |
+| **Owner** | Create and edit listings, upload photos and see visit requests for their own properties |
 
----
+The assistant can propose an action such as saving a listing. The app checks the session and asks for confirmation before anything changes.
 
-## 🗂️ Project Structure
+## Architecture
 
-```
-habinest-project/
-├── backend/
-│   ├── src/
-│   │   ├── controllers/
-│   │   ├── db/
-│   │   ├── middlewares/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   └── utils/
-│   ├── app.js
-│   ├── index.js
-│   └── ...
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── routes/
-│   │   ├── assets/
-│   │   └── ...
-│   ├── index.html
-│   └── ...
-└── README.md
-```
+One Cloud Run container serves the React build, the Express API and a private FastAPI service for AI.
 
----
+![Cloud architecture: the browser calls Express on Cloud Run, which serves React, forwards AI requests to FastAPI, and reaches external services through Cloud NAT](diagrams/01-cloud.png)
 
-## 🚀 Getting Started (Step-by-Step)
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS, Leaflet |
+| Backend | Node.js, Express, Mongoose, JWT, bcrypt |
+| AI | FastAPI, LangChain Core, Gemini, Voyage AI embeddings, FAISS |
+| Data | MongoDB Atlas, Cloudinary photos, Nominatim geocoding |
+| Hosting | Docker, Cloud Build, Artifact Registry, Cloud Run, Secret Manager |
 
-### 1. Clone the repository
-```bash
-git clone git@github.com:SaiBharadwaja570/habinest-project.git
+[Why it is built this way →](architecture.md#2-why-this-architecture)
+
+## User journeys
+
+### Renter: find a PG and save it
+
+![Renter journey: search by filters or chat, view matches, sign in if needed, confirm and save the bookmark](diagrams/02-renter.png)
+
+### Owner: manage a property or review visits
+
+![Owner journey: sign in as an owner, then create a listing, edit an owned listing, or view visit requests](diagrams/03-owner.png)
+
+## AI assistant
+
+Gemini works out what the user wants, asks a follow-up if needed, and chooses from live listings. Vector search with Voyage AI and FAISS is a separate ranking path.
+
+![AI decision flow: the Gemini planner routes a message to an action, a help answer or a listing search, with vector retrieval as a separate path](diagrams/05-ai.png)
+
+<details>
+<summary><b>See every API call when a renter saves a PG</b></summary>
+
+![API sequence between the renter, React, FastAPI, Gemini, Express and MongoDB when a bookmark is saved](diagrams/06-api.png)
+
+</details>
+
+[How the AI works →](architecture.md#3-what-the-ai-actually-does) · [API map →](architecture.md#5-api-map)
+
+## Data model
+
+![MongoDB data model: users, listings and visits collections, with location and ratings embedded in listings](diagrams/04-data.png)
+
+[Field details →](architecture.md#4-mongodb-data-model)
+
+## Quick start
+
+You need Node.js 22.13+, Python 3.11 and PowerShell. Demo mode uses a temporary database with sample listings, so you don't need any accounts or keys to browse.
+
+```powershell
+git clone https://github.com/SaiBharadwaja570/habinest-project.git
 cd habinest-project
+npm --prefix backend ci
+npm --prefix frontend ci
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r ai-backend/requirements.txt
+node local.mjs --demo
 ```
 
-### 2. Backend Setup
-```bash
-cd backend
-npm install
+Then open <http://127.0.0.1:5173/filter>. To turn on conversational search or connect your own database, follow the [setup guide](setup.md). Settings are listed in [`habinest.env.example`](habinest.env.example). Never commit a filled-in copy.
+
+## Project structure
+
+```text
+habinest-project/
+├── frontend/             React app
+├── backend/              Express API and Cloud Run entry point
+├── ai-backend/           FastAPI assistant and vector search
+├── diagrams/             Diagram images and editable Excalidraw files
+├── local.mjs             Starts all three services locally
+├── Dockerfile            Builds the single production image
+├── habinest.env.example  Settings template
+├── architecture.md
+├── setup.md
+└── deployment.md
 ```
-Create a `.env` file in the `backend` directory with the following:
-```
-PORT=3000
-CORS_ORIGIN=*
-MONGO_URL=mongodb+srv://<username>:<password>@cluster.mongodb.net/<dbname>
-```
-Start the backend server:
-```bash
-npm run dev
-```
 
-### 3. Frontend Setup
-```bash
-cd ../frontend
-npm install
-npm run dev
-```
-The frontend will be available at `http://localhost:5173` (default Vite port).
+## Release pipeline
 
----
+![Release pipeline: build and package, start a Cloud Run revision, verify it, and roll traffic back if checks fail](diagrams/07-release.png)
 
-## 📝 Usage Examples
-- **Browse Listings:** Use the search bar and filters to find PGs by location, price, sharing type, and more. Click on a listing to view details, images, reviews, and map location.
-- **Register/Login:** Sign up with your email and password. Complete your profile to get personalized recommendations. Log in to access bookmarks and send inquiries.
-- **Bookmark PGs:** Click the bookmark icon on any listing to save it for later.
-- **Admin Panel:** If you are an admin, access the admin dashboard to add, edit, or remove PG listings and manage user inquiries.
-- **Contact Owners:** Use the inquiry form on a PG's detail page to send questions or booking requests directly to the owner.
+[Release commands →](deployment.md)
 
----
+**Editing the diagrams:** download an `.excalidraw` file from [`diagrams/`](diagrams) and open it at [excalidraw.com](https://excalidraw.com).
 
-## 📦 Scripts & Commands
-### Frontend
-- `npm run dev` – Start development server
-- `npm run build` – Build for production
+## Contributing
 
-### Backend
-- `npm run dev` – Start backend server in development mode
+1. Fork the repository and create a branch: `git checkout -b feature/your-feature`
+2. Make your change and run the [checks in the setup guide](setup.md#5-change-test-and-build).
+3. Review the diff for secrets, then open a pull request describing the change.
 
----
+## Contact
 
-## 🤝 Contributing
-We welcome contributions from the community! To contribute:
-1. Fork the repository on GitHub
-2. Create a new branch: `git checkout -b feature/your-feature`
-3. Make your changes and commit: `git commit -m 'Add some feature'`
-4. Push to your fork: `git push origin feature/your-feature`
-5. Open a pull request describing your changes
-
-Please follow code style guidelines and write clear commit messages.
-
----
-
-## 📬 Contact
-For questions, suggestions, or feedback, please open an issue on GitHub or contact [Sai Bharadwaja](mailto:saibharadwaja1906@gmail.com).
-
+Open an issue or email [Sai Bharadwaja](mailto:saibharadwaja1906@gmail.com).

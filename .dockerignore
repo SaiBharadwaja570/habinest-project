@@ -7,3 +7,8 @@
 **/index.json
 backend/public
 **/*.log
+*.env
+**/*.env
+.env
+.venv
+**/.env.*.local
