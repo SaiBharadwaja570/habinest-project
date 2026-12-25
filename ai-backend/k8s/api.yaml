@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: habinest-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: habinest-ai
+  template:
+    metadata:
+      labels:
+        app: habinest-ai
+    spec:
+      serviceAccountName: habinest-reader
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: HABINEST_IMAGE
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: habinest-ai-settings
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8080}
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: snapshot, mountPath: /catalog, readOnly: true}
+      volumes:
+        - name: snapshot
+          configMap: {name: habinest-local-index, optional: true}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: habinest-ai
+spec:
+  type: ClusterIP
+  selector:
+    app: habinest-ai
+  ports:
+    - {name: http, port: 80, targetPort: 8080}
+

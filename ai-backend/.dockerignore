@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!Dockerfile
+!main.py
+!catalog.py
+!cloud.py
+

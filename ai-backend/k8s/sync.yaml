@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: habinest-sync
+spec:
+  schedule: "15 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          serviceAccountName: habinest-writer
+          restartPolicy: Never
+          containers:
+            - name: sync
+              image: HABINEST_IMAGE
+              command: ["python", "catalog.py"]
+              envFrom:
+                - configMapRef:
+                    name: habinest-ai-settings
+              resources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+
