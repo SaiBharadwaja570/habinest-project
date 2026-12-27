@@ -23,7 +23,12 @@ export default function Find() {
         .toLowerCase()
         .includes(field("q").value.trim().toLowerCase()) &&
       (!field("gender").value || p.gender === field("gender").value) &&
-      (!field("sharing").value || p.sharingType === field("sharing").value) &&
+      (!field("sharing").value ||
+        (p.sharingType || "")
+          .toLowerCase()
+          .split(",")
+          .map((s) => s.trim())
+          .includes(field("sharing").value.toLowerCase())) &&
       p.priceRange >= Number(field("min").value) &&
       p.priceRange <= Number(field("max").value || Infinity),
   );

@@ -4,7 +4,7 @@ import Shell from "../components/Shell";
 import Recovery from "../pages/Recovery";
 import React from "react";
 import { useIdentity } from "../lib/auth";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import HomePage from "../pages/HomePage";
 import LoginPage from "../pages/LoginPage";
@@ -28,7 +28,7 @@ function App() {
     <ChatWidget key={identity?.uid || "guest"}><Shell>
       <React.Suspense fallback={<div className="wrap page"><Skeleton kind="rows"/></div>}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={identity ? <Navigate to="/filter" replace /> : <HomePage />} />
           <Route path="/welcome" element={<LoginPage />} />
           <Route path="/:id" element={<SinglePg />} />
           <Route path="/login" element={<LoginPage />} />

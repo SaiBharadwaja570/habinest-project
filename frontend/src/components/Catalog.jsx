@@ -56,7 +56,7 @@ export function Rooms({ rows }) {
             {p.address}
           </p>
           <strong>₹{Number(p.priceRange).toLocaleString("en-IN")}</strong> /
-          month
+          month onwards
         </Link>
       ))}
     </div>

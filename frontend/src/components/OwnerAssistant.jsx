@@ -16,6 +16,7 @@ export default function OwnerAssistant({kind,text,close,refresh}) {
   const [draft,review]=useState(null)
   const [busy,wait]=useState(false)
   const [saved,finish]=useState(null)
+  const [sharingTypes,setSharingTypes]=useState([])
   const editing=kind==="edit"
   const visits=kind==="visits"
   useEffect(()=>{
@@ -35,6 +36,11 @@ export default function OwnerAssistant({kind,text,close,refresh}) {
     return ()=>{alive=false}
   },[text,editing,visits])
   const home=data?.list.find(h=>h._id===id)
+  useEffect(()=>{
+    const fromText=["Single","Double","Triple"].filter(o=>text.toLowerCase().split(/\W+/).includes(o.toLowerCase()))
+    const fromHome=(home?.sharingType||"").split(",").map(s=>s.trim()).filter(Boolean)
+    setSharingTypes(fromText.length?fromText:fromHome)
+  },[home?.sharingType,text,id])
   const price=text.replaceAll(",","").match(/(?:₹|rs\.?\s*|to\s+|rent\s+(?:of\s+)?|for\s+)(\d+(?:\.\d+)?)\s*(k)?\b/i)
   const amount=price?Number(price[1])*(price[2]?1000:1):home?.priceRange
   const name=text.match(/(?:called|named)\s+(.+?)(?=\s+(?:in|at|for|with)\s|,|$)/i)?.[1]
@@ -69,7 +75,9 @@ export default function OwnerAssistant({kind,text,close,refresh}) {
       </div>:editing&&!home? <p>{data.list.length?"Select a listing to edit.":"Create your first listing before editing."}</p>:<>
         <form key={id} hidden={!!draft} onSubmit={e=>{
           e.preventDefault()
+          if(!sharingTypes.length)return fail("Select at least one sharing type.")
           const body=new FormData(e.currentTarget)
+          body.set("sharingType",sharingTypes.join(", "))
           if(!body.get("photo").size)body.delete("photo")
           else if(body.get("photo").size>5000000)return fail("Choose an image smaller than 5 MB.")
           fail("");review(body)
@@ -78,9 +86,17 @@ export default function OwnerAssistant({kind,text,close,refresh}) {
             <label>Property name<input required className={field} name="name" defaultValue={home?.name||name||""}/></label>
             <label>Monthly rent (₹)<input required min="1" type="number" className={field} name="priceRange" defaultValue={amount||""}/></label>
             <label className="sm:col-span-2">Address<input required className={field} name="address" defaultValue={home?.address||address||""}/></label>
-            {[["sharingType","Sharing",["Single","Double","Triple"]],["gender","Residents",["Women","Gents","Coliving"]]].map(([key,title,opts])=>
-              <label key={key}>{title}<select required name={key} className={field} defaultValue={opts.find(o=>text.toLowerCase().split(/\W+/).includes(o.toLowerCase()))||home?.[key]||""}>
-                <option value="">Choose</option>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}
+            <fieldset>
+              <legend>Sharing</legend>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {["Single","Double","Triple"].map(o=><label key={o} className="inline-flex items-center gap-1.5 font-normal">
+                  <input type="checkbox" checked={sharingTypes.includes(o)} onChange={e=>setSharingTypes(prev=>e.target.checked?[...prev,o]:prev.filter(x=>x!==o))}/>
+                  {o}
+                </label>)}
+              </div>
+            </fieldset>
+            <label>Residents<select required name="gender" className={field} defaultValue={["Women","Gents","Coliving"].find(o=>text.toLowerCase().split(/\W+/).includes(o.toLowerCase()))||home?.gender||""}>
+              <option value="">Choose</option>{["Women","Gents","Coliving"].map(o=><option key={o}>{o}</option>)}</select></label>
             <label className="sm:col-span-2">Photo {editing?"(optional)":""}<input type="file" accept="image/*" name="photo" className={field} required={!editing}/></label>
           </div>
           {import.meta.env.DEV&&<p className="my-2 text-slate-500">Publishing updates the live catalog.</p>}

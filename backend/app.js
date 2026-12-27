@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser'
 import bookmarkRouter from './src/routes/bookmark.routes.js'
 import visitRouter from './src/routes/visit.routes.js'
 import ratingsRouter from './src/routes/ratings.routes.js'
+import assistantRouter from './src/routes/assistant.routes.js'
 
 const app = express()
 
@@ -43,6 +44,7 @@ app.use('/api/visits', visitRouter);
 
 // reviews
 app.use('/api/ratings', ratingsRouter);
+app.use('/v1', assistantRouter);
 
 export default app;
 

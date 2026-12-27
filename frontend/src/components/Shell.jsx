@@ -40,6 +40,9 @@ export default function Shell({ children }) {
         });
     return () => control.abort();
   }, [user, pathname]);
+  useEffect(() => {
+    if (owner && pathname === "/filter") go("/pg-list", { replace: true });
+  }, [owner, pathname, go]);
   if (
     [
       "/login",
@@ -59,14 +62,16 @@ export default function Shell({ children }) {
             className={open ? "expanded" : ""}
             onClick={() => setOpen(false)}
           >
-            <NavLink to="/filter">Find PGs</NavLink>
             {owner ? (
               <>
                 <NavLink to="/pg-list">My listings</NavLink>
                 <NavLink to="/visits">Visits</NavLink>
               </>
             ) : (
-              <NavLink to="/bookmarks">Saved</NavLink>
+              <>
+                <NavLink to="/filter">Find PGs</NavLink>
+                <NavLink to="/bookmarks">Saved</NavLink>
+              </>
             )}
             {!user && (
               <NavLink to="/register" state={{ owner: true }}>
@@ -118,7 +123,7 @@ export default function Shell({ children }) {
       )}
       <footer className="wrap line">
         <Brand />
-        <Link to="/filter">Find PGs</Link>
+        {!owner && <Link to="/filter">Find PGs</Link>}
         <Link
           to={owner ? "/pg-list" : user ? "/profile" : "/register"}
           state={{ owner: true }}

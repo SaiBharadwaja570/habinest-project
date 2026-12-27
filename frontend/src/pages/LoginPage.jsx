@@ -34,7 +34,7 @@ export default function LoginPage({ register = false }) {
     try {
       const { data } = await axios.get("/api/user");
       if (auth.currentUser?.uid === user.uid)
-        navigate(data.data.type === "owner" ? "/pg-list" : "/", {
+        navigate(data.data.type === "owner" ? "/pg-list" : "/filter", {
           replace: true,
         });
     } catch (err) {
@@ -93,7 +93,7 @@ export default function LoginPage({ register = false }) {
             type,
             previousPassword,
           });
-          navigate(result.data.data.type === "owner" ? "/pg-list" : "/", {
+          navigate(result.data.data.type === "owner" ? "/pg-list" : "/filter", {
             replace: true,
           });
         } catch (err) {

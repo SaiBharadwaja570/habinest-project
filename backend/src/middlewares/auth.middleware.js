@@ -36,3 +36,11 @@ async function loadProfile(req, res, next) {
 }
 
 export const verifyJWT = [verifyIdentity, loadProfile];
+
+// Public AI search remains available to guests. A supplied token must be valid.
+export function optionalProfile(req, res, next) {
+    if (!req.get("Authorization")) return next();
+    Promise.resolve(verifyIdentity(req, res, () => {
+        Promise.resolve(loadProfile(req, res, next)).catch(next);
+    })).catch(next);
+}
