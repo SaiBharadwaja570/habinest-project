@@ -36,7 +36,7 @@ A visit request records a date and contact details. The schema has no confirmed 
 
 **Deployment path.** Cloud Build builds the root Dockerfile and pushes to Artifact Registry. Cloud Run starts Express on port 8080. Express serves the React build, routes `/api/*` and forwards two AI endpoints to Uvicorn at `127.0.0.1:8122`. FastAPI reads listings back through Express. Cloud Run uses a service account to read mounted Secret Manager files. Outbound requests use Direct VPC egress and Cloud NAT. Atlas allows the reserved address. Cloudinary stores photos and Nominatim geocodes addresses.
 
-**Local difference.** Vite on 5173 proxies to Express on 8121 and FastAPI on 8132. The cloud wrapper's AI rate limit is local to each Cloud Run instance and does not apply to Vite. The older Kubernetes manifests and Vertex/GCS path remain in the repo. Neither serves the deployed default.
+**Local difference.** Vite on 5173 proxies to Express on 8121 and FastAPI on 8132. The cloud wrapper's AI rate limit is local to each Cloud Run instance and does not apply to Vite. The optional Vertex/GCS index is available for snapshot-based retrieval.
 
 ## 3. What the AI actually does
 

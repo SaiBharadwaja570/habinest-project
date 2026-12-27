@@ -19,6 +19,7 @@ dist-ssr/
 # Environment variables
 .env
 .env.*.local
+.env.production
 
 # System files
 .DS_Store

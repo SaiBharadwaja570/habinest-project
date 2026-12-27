@@ -1,3 +1,4 @@
+import { apiFetch } from "../lib/auth";
 import OwnerAssistant from './OwnerAssistant'
 import Action from './AssistantAction'
 import Markdown from 'react-markdown'
@@ -75,7 +76,7 @@ export default function Assistant({listings,refresh,ownerPage=false}) {
       if(!kind){clarify(null);update([...turns,{question,...result}]);return}
       if(kind==="help")return reply(result.answer)
       if(kind==="cancel"){clarify(null);return reply("Cancelled. No changes made.")}
-      const auth=await fetch("/api/user/",{signal,cache:"no-store"})
+      const auth=await apiFetch("/api/user/",{signal,cache:"no-store"})
       if(signal.aborted)return
       if(auth.status===401){reply("Please sign in or create an account to do that.");prepare({guest:true});return}
       if(!auth.ok)throw Error()

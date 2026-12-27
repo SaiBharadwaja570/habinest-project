@@ -1,3 +1,5 @@
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from "firebase/auth";
+import { auth, logout } from "../lib/auth";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "../components/ui/card";
@@ -38,14 +40,9 @@ const ProfilePage = () => {
     }
 
     try {
-      const res = await axios.patch(
-        `${import.meta.env.VITE_BACKEND_USER}/updatePassword`,
-        {
-          oldPassword: currentPassword,
-          newPassword,
-        },
-        { withCredentials: true }
-      );
+      const identity = auth.currentUser;
+      await reauthenticateWithCredential(identity, EmailAuthProvider.credential(identity.email, currentPassword));
+      await updatePassword(identity, newPassword);
       alert("Password changed successfully!");
       setPasswordData({ currentPassword: "", newPassword: "" });
       setEditField(null);
@@ -56,20 +53,23 @@ const ProfilePage = () => {
 
   const handleLogout = async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_BACKEND_USER}/logout`, {}, { withCredentials: true });
+      await logout();
       navigate("/");
-      localStorage.removeItem("isLoggedIn");
+
     } catch (error) {
       console.error("Logout failed:", error.response?.data?.message || error.message);
     }
   };
 
+  const [loadError, setLoadError] = useState("");
   const fetchUser = async () => {
     try {
       const res = await axios.get(`${import.meta.env.VITE_BACKEND_USER}`, {
         withCredentials: true,
       });
       setUser(res.data.data);
+      setIsOwner(res.data.data.type === "owner");
+      setLoadError("");
       setFormData({
         name: res.data.data.name,
         email: res.data.data.email,
@@ -77,32 +77,14 @@ const ProfilePage = () => {
       });
     } catch (error) {
       setUser(null);
-    }
-  };
-
-  const getUserRole = async () => {
-    try {
-      const response = await axios.get(`${import.meta.env.VITE_BACKEND_USER}/`, {
-        withCredentials: true,
-      });
-
-      const role = response.data?.data?.type;
-
-      if (role === "owner") {
-        setIsOwner(true);
-      } else {
-        setIsOwner(false);
-      }
-
-    } catch (error) {
-      setIsOwner(false);
-      console.error("Failed to fetch user role:", error);
+      if ([401,403,409].includes(error.response?.status)) navigate("/login", {replace:true});
+      else setLoadError("Could not load your profile.");
     }
   };
 
   useEffect(() => {
     fetchUser();
-    getUserRole();
+
   }, []);
 
   const handleChange = (e) => {
@@ -114,6 +96,12 @@ const ProfilePage = () => {
 
   const handleUpdate = async (field) => {
     try {
+      if (field === "Email") {
+        await verifyBeforeUpdateEmail(auth.currentUser, formData.email);
+        alert("Check your new email to confirm the change.");
+        setEditField(null);
+        return;
+      }
       const response = await axios.patch(
         `${import.meta.env.VITE_BACKEND_USER}/updateAccount${field}`,
         { [field.toLowerCase()]: formData[field.toLowerCase()] },
@@ -123,7 +111,7 @@ const ProfilePage = () => {
       fetchUser();
       alert(`${field} updated successfully!`);
     } catch (err) {
-      alert("Update failed");
+      alert(err.message || "Update failed");
     }
   };
 
@@ -340,7 +328,7 @@ const ProfilePage = () => {
                 ) : (
                   <div className="text-center py-8">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#007FFF] mx-auto mb-3"></div>
-                    <p className="text-[#69995D]">Loading user information...</p>
+                    {loadError ? <button onClick={fetchUser}>{loadError} Retry</button> : <p>Loading user information...</p>}
                   </div>
                 )}
 

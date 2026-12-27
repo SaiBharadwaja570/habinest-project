@@ -1,3 +1,4 @@
+import { logout } from "../lib/auth";
 import React, { useState, useReducer } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -72,9 +73,9 @@ export default function OwnerPgForm() {
 
    const handleLogout = async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_BACKEND_USER}/logout`, {}, { withCredentials: true });
+      await logout();
       navigate("/");
-      localStorage.removeItem("isLoggedIn");
+
     } catch (error) {
       console.error("Logout failed:", error.response?.data?.message || error.message);
     }

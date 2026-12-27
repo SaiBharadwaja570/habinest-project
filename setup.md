@@ -60,7 +60,7 @@ node local.mjs "$cfg"
 | `VITE_BACKEND_USER`, `VITE_BACKEND_PG`, `VITE_BACKEND_VISITS`, `VITE_BACKEND_RATINGS`, `VITE_BACKEND_BOOKMARKS` | Public relative URLs. The template matches both committed Vite environment files. Never put secrets in `VITE_*`. |
 | `PORT` | Legacy `backend/index.js` only. The current launcher and Cloud Run use fixed internal ports. |
 
-The launcher supplies `LIVE_CATALOG`, `LOCAL_LOOPBACK` and `DEMO_PORT`. The demo backend sets `LOCAL_DEMO`. Keep those flags out of production. Older Vertex, bucket and Kubernetes settings are unnecessary for this deployment.
+The launcher supplies `LIVE_CATALOG`, `LOCAL_LOOPBACK` and `DEMO_PORT`. The demo backend sets `LOCAL_DEMO`. Keep those flags out of production.
 
 ## 4. Check it works
 

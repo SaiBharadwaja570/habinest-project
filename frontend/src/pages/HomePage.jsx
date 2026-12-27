@@ -1,3 +1,4 @@
+import { logout, useIdentity } from "../lib/auth";
 
 import React, {useState, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
@@ -10,16 +11,16 @@ import axios from "axios";
 const Navbar = () => {
   const navigate = useNavigate();
   const [isDropdownOpen, setDropdownOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(localStorage.getItem("isLoggedIn"));
+  const isLoggedIn = useIdentity();
 
   const toggleDropdown = () => setDropdownOpen(!isDropdownOpen);
 
   const handleLogout = async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_BACKEND_USER}/logout`, {}, { withCredentials: true });
-      setIsLoggedIn(false);
+      await logout();
+
       navigate("/");
-      localStorage.removeItem("isLoggedIn");
+
     } catch (error) {
       console.error("Logout failed:", error.response?.data?.message || error.message);
     }

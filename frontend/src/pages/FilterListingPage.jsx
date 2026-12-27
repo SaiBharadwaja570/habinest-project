@@ -1,3 +1,4 @@
+import { logout, useIdentity } from "../lib/auth";
 import Assistant from '../components/Assistant'
 import React, { useState, useEffect } from "react";
 import axios from "axios";
@@ -8,13 +9,17 @@ export default function FilterListingPage() {
   const navigate = useNavigate();
   const [revision,refresh]=useState(0)
   const [listings, setListings] = useState([]);
+  const [page, setPage] = useState(1);
+  const pageSize = 9;
+  const pageCount = Math.ceil(listings.length / pageSize);
+  const offset = (page - 1) * pageSize;
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(50000);
   const [genderFilter, setGenderFilter] = useState("");
   const [isDropdownOpen, setDropdownOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [isLoggedIn, setIsLoggedIn] = useState(localStorage.getItem("isLoggedIn"));
+  const isLoggedIn = useIdentity();
 
   // Debounce the search input
   useEffect(() => {
@@ -30,10 +35,10 @@ export default function FilterListingPage() {
 
   const handleLogout = async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_BACKEND_USER}/logout`, {}, { withCredentials: true });
-      setIsLoggedIn(false);
+      await logout();
+
       navigate("/");
-      localStorage.removeItem("isLoggedIn");
+
     } catch (error) {
       console.error("Logout failed:", error.response?.data?.message || error.message);
     }
@@ -50,13 +55,18 @@ export default function FilterListingPage() {
             ...(genderFilter && { gender: genderFilter }),
           },
         });
-        setListings(res.data.data);
+        if (active) {
+          setListings(res.data.data);
+          setPage(1);
+        }
       } catch (error) {
         console.error("Error fetching listings:", error);
       }
     };
 
+    let active = true;
     fetchListings();
+    return () => { active = false; };
   }, [debouncedSearch, minPrice, maxPrice, genderFilter, revision]);
 
 
@@ -203,7 +213,7 @@ export default function FilterListingPage() {
               No listings found. Try adjusting filters.
             </p>
           ) : (
-            listings.map((listing) => (
+            listings.slice(offset, offset + pageSize).map((listing) => (
               <div
                 key={listing._id}
                 className="group bg-white/80 backdrop-blur-sm rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300 cursor-pointer border border-white/50"
@@ -251,6 +261,15 @@ export default function FilterListingPage() {
             ))
           )}
         </div>
+        {pageCount > 1 && (
+          <nav aria-label="Listing pages" className="mt-8 flex items-center justify-center gap-4">
+            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
+              className="rounded-lg bg-white px-4 py-2 shadow disabled:opacity-40">Previous</button>
+            <span aria-live="polite">Page {page} of {pageCount}</span>
+            <button type="button" disabled={page === pageCount} onClick={() => setPage(page + 1)}
+              className="rounded-lg bg-white px-4 py-2 shadow disabled:opacity-40">Next</button>
+          </nav>
+        )}
       </div>
 
       <footer className="mt-16 bg-gradient-to-br from-[#504B3A] to-[#69995D] text-white">

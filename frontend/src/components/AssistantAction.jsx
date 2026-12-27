@@ -1,3 +1,4 @@
+import { apiFetch } from "../lib/auth";
 import { useState } from "react"
 import { Link } from "react-router-dom"
 
@@ -19,7 +20,7 @@ export default function Action({kind,items,close,profile}) {
     const fields=Object.fromEntries(new FormData(e.currentTarget))
     send(true);set("")
     try {
-      const auth=await fetch("/api/user/",{cache:"no-store"})
+      const auth=await apiFetch("/api/user/",{cache:"no-store"})
       if(auth.status===401){signIn(true);return}
       if(!auth.ok)throw Error()
       const profile=(await auth.json()).data
@@ -33,7 +34,7 @@ export default function Action({kind,items,close,profile}) {
       const [url,body]=kind==="visit"?["visits/book/"+id,{name:profile.name,email:profile.email,phone:profile.phone,date:fields.date}]:
         kind==="review"?["ratings/"+id,{rating:Number(fields.rating),comment:fields.comment}]:
         ["bookmarks/"+kind,{listingId:id}]
-      const res=await fetch("/api/"+url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      const res=await apiFetch("/api/"+url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
       if(res.status===401){signIn(true);return}
       if(!res.ok)throw Error()
       finish(true)

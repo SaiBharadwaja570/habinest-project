@@ -1,4 +1,5 @@
 import React from "react";
+import { useIdentity } from "../lib/auth";
 import { Routes, Route } from "react-router-dom";
 
 import HomePage from "../pages/HomePage";
@@ -13,32 +14,27 @@ import SinglePg from "../pages/SinglePg";
 import Map from "../components/Map";
 import UpdatePgPage from "../pages/UpdatePgPage";
 import VisitPage from "../pages/VisitPage";
-import FirstPage from "../pages/FirstPage";
-import RedirectIfAuthenticated from "./RedirectIfAuthenticated";
 
 
 function App() {
+  const identity = useIdentity();
 
 
   return (
-    <Routes>
+    <Routes key={identity?.uid || "guest"}>
       <Route path="/" element={<HomePage />} />
-      <Route path="/welcome" element={<FirstPage />} />
+      <Route path="/welcome" element={<LoginPage />} />
       <Route path="/:id" element={<SinglePg />} />
       <Route
         path="/login"
         element={
-          <RedirectIfAuthenticated>
-            <LoginPage />
-          </RedirectIfAuthenticated>
+          <LoginPage />
         }
       />
       <Route
         path="/register"
         element={
-          <RedirectIfAuthenticated>
-            <RegisterPage />
-          </RedirectIfAuthenticated>
+          <RegisterPage />
         }
       />
       <Route path="/owner-form" element={<OwnerPgForm />} />

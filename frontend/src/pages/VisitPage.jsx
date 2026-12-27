@@ -1,3 +1,4 @@
+import { logout } from "../lib/auth";
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -26,9 +27,9 @@ const toggleDropdown = () => {
 
     const handleLogout = async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_BACKEND_USER}/logout`, {}, { withCredentials: true });
+      await logout();
       navigate("/");
-      localStorage.removeItem("isLoggedIn");
+      
     } catch (error) {
       console.error("Logout failed:", error.response?.data?.message || error.message);
     }

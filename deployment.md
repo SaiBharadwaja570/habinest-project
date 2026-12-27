@@ -18,7 +18,7 @@
 | Database network | Default VPC/subnet → `habinest-router` → `habinest-nat` → `habinest-egress`, IP `34.66.239.1` |
 | Runtime configuration | Secret Manager files `habinest-app` and `habinest-ai` |
 
-The root Dockerfile builds the React frontend, installs Node and Python dependencies, and runs `backend/cloud.mjs` as a non-root user. Express starts Uvicorn on loopback port 8122 and waits for its health check before listening. The same container serves React, Express and the separate FastAPI process. No GKE cluster, Render backend, or separate frontend host is needed.
+The root Dockerfile builds the React frontend, installs Node and Python dependencies, and runs `backend/cloud.mjs` as a non-root user. Express starts Uvicorn on loopback port 8122 and waits for its health check before listening. The same container serves React, Express and the separate FastAPI process.
 
 ## 1. Prepare a release
 

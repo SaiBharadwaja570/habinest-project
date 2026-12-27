@@ -23,18 +23,9 @@ Invoke-RestMethod http://localhost:18081/v1/ask -Method Post -ContentType applic
 
 Use `/v1/search` for ranked records and `/v1/ask` for a cited answer. Pass hard constraints in `max_rent`, `sharing_type` and `location`. A question alone ranks candidates. Current listing fields support rent, address, sharing type, gender category and name. Vacancy requires confirmation with the owner.
 
-## Google Cloud trial deployment
+## Production deployment
 
-The GKE Autopilot configuration runs one API pod and a six-hour indexing job. Google Cloud Storage holds the index. Vertex AI embeds new or changed listings with 256-dimensional vectors and generates answers from the retrieved records. Exact cosine search in memory suits the small catalogue. A private ClusterIP service avoids an external load balancer. GKE Workload Identity grants the reader and writer separate storage roles. The index has no user profiles, bookmark history, visitor data, review text or contact details.
-
-1. Sign in to Google Cloud, open Billing Overview, and confirm the project is linked to a **Free Trial** account. Billing admins can see the grant ID, currency, original value and start date in Billing → Credits. An unupgraded trial stops when credits or time run out. Running pods consume trial credit. [Google Free Trial](https://docs.cloud.google.com/free/docs/free-cloud-features) · [GKE pricing](https://cloud.google.com/kubernetes-engine/pricing)
-2. In a new PowerShell session run `gcloud --configuration=habinest auth login` after creating the configuration with `gcloud config configurations create habinest --no-activate` (once). Set `$env:CLOUDSDK_ACTIVE_CONFIG_NAME='habinest'` and `gcloud config set project YOUR_PROJECT_ID`. Install the GKE authentication plugin with `gcloud components install gke-gcloud-auth-plugin`. Docker Desktop must be running.
-3. Configure the credit export and alerts below. Then use PowerShell **7.3+** and run `.\deploy.ps1 -Project YOUR_PROJECT_ID -ListingsUrl http://localhost:8000/api/pg -ConfirmedFreeTrial`. The script builds and pushes the image to Artifact Registry, creates the regional cluster, seeds the index, waits for readiness and records a project-specific kubeconfig. For live refresh use a reachable HTTPS listings URL. A loopback URL seeds a filtered snapshot. Republish local edits by rerunning deployment or uploading an updated allowlisted `source.json` to the same bucket.
-4. Run `kubectl -n habinest port-forward svc/habinest-ai 18082:80` using `$env:KUBECONFIG="$HOME/.kube/habinest-YOUR_PROJECT_ID"`. Open [cluster API docs](http://localhost:18082/docs) and test a query. In-cluster callers can use `http://habinest-ai.habinest.svc.cluster.local`. Use a trusted backend for clients outside the cluster. No browser-facing ingress is provisioned.
-
-The deploying identity needs project API enablement, cluster administration, repository creation/push, bucket creation/IAM and project IAM binding permissions. The node service account needs the standard GKE node permissions and Artifact Registry read access for this repository. The deployment uses the project's default VPC. An organization with custom networking or restricted default node accounts may require explicit settings.
-
-To release compute at the end of the trial, delete the dedicated cluster with `gcloud container clusters delete habinest-ai --region=us-central1 --project=YOUR_PROJECT_ID`. The bucket, images and billing monitor persist until removed separately.
+Cloud Run serves React, Express and FastAPI in one container. See the [deployment guide](../deployment.md) for build, release and rollback steps.
 
 ## Credit-consumption email
 

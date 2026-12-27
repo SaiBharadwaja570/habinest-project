@@ -1,10 +1,11 @@
+import { apiFetch } from "../lib/auth";
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 
 const field="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
 const button="rounded-lg bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
 async function read(path) {
-  const res=await fetch("/api/"+path,{cache:"no-store"})
+  const res=await apiFetch("/api/"+path,{cache:"no-store"})
   if(!res.ok) throw Error("Sign in with an owner account to continue.")
   return (await res.json()).data
 }
@@ -45,7 +46,7 @@ export default function OwnerAssistant({kind,text,close,refresh}) {
     try{
       const user=await read("user/")
       if(user._id!==data.user._id)throw Error("Account changed. Please start again.")
-      const res=await fetch("/api/pg"+(editing?"/"+id:""),{method:editing?"PUT":"POST",body:draft})
+      const res=await apiFetch("/api/pg"+(editing?"/"+id:""),{method:editing?"PUT":"POST",body:draft})
       if(!res.ok)throw Error(res.status===409?"That name is already taken.":"Unable to save. Check the listing details and photo.")
       const result=(await res.json()).data
       finish(result.list||result);refresh()
