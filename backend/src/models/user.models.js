@@ -8,8 +8,7 @@ const userSchema = new mongoose.Schema({
     firebaseUid: { type: String, unique: true, sparse: true },
     name: {
         type: String,
-        required: true,
-        unique: true
+        required: true
     },
     phone: {
         type: Number,

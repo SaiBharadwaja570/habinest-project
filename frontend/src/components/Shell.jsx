@@ -31,7 +31,7 @@ export default function Shell({ children }) {
   useEffect(() => {
     const control = new AbortController();
     auth.authStateReady().then(() => mark(true));
-    if (user?.emailVerified)
+    if (user)
       axios
         .get("/api/user", { signal: control.signal })
         .then((r) => setOwner(r.data.data.type === "owner"))
@@ -102,9 +102,9 @@ export default function Shell({ children }) {
       ) : (
         <main className="wrap page">
           <h1>Owner access</h1>
-          {!ready || (user?.emailVerified && owner === null) ? (
+          {!ready || (user && owner === null) ? (
             <p>Checking your account…</p>
-          ) : user?.emailVerified ? (
+          ) : user ? (
             <p>
               We couldn’t verify an owner account. Check your profile or try
               again.

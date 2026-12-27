@@ -7,7 +7,6 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
-  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
 } from "firebase/auth";
@@ -30,10 +29,6 @@ export default function LoginPage({ register = false }) {
   async function resolveProfile(user) {
     if (!user) {
       setStep("credentials");
-      return;
-    }
-    if (!user.emailVerified) {
-      setStep("verify");
       return;
     }
     try {
@@ -70,6 +65,10 @@ export default function LoginPage({ register = false }) {
       setMessage(
         err.response?.data?.message ||
           {
+            "auth/user-not-found":
+              "User not registered. Please create an account.",
+            "auth/wrong-password":
+              "Incorrect password. Please try again or reset your password.",
             "auth/invalid-credential":
               "Check your email and password or reset your password.",
             "auth/popup-closed-by-user": "Google sign-in cancelled.",
@@ -102,12 +101,11 @@ export default function LoginPage({ register = false }) {
           throw err;
         }
       } else if (register) {
-        const result = await createUserWithEmailAndPassword(
+        await createUserWithEmailAndPassword(
           auth,
           email.trim(),
           password,
         );
-        await sendEmailVerification(result.user);
         setPassword("");
       } else {
         await signInWithEmailAndPassword(auth, email.trim(), password);
@@ -119,7 +117,6 @@ export default function LoginPage({ register = false }) {
   const titles = {
     loading: "Checking your session…",
     credentials: register ? "Create an account" : "Sign in",
-    verify: "Verify your email",
     profile: "Complete your profile",
     link: "Link your existing profile",
     retry: "Profile unavailable",
@@ -132,6 +129,14 @@ export default function LoginPage({ register = false }) {
       <section className="fields space-y-5">
         <Brand />
         {step==="loading"?<Skeleton kind="fields"/>:<h1>{titles[step]}</h1>}
+        {message && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {message}
+          </p>
+        )}
         {["credentials", "profile", "link"].includes(step) && (
           <form className="space-y-4" onSubmit={submit}>
             {step === "credentials" && (
@@ -223,41 +228,6 @@ export default function LoginPage({ register = false }) {
         )}
 
         {step === "credentials" && <p className="auth-switch">{register?"Already have an account?":"New to Habinest?"} <Link state={location.state} to={register?"/login":"/register"}>{register?"Sign in":"Create account"}</Link></p>}
-        {step === "verify" && (
-          <>
-            <p>
-              Open the verification link sent to {auth.currentUser?.email}, then
-              continue.
-            </p>
-            <button
-              className={primary}
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  const user = auth.currentUser;
-                  await user.reload();
-                  await user.getIdToken(true);
-                  await resolveProfile(user);
-                  if (!user.emailVerified)
-                    setMessage("Your email is still awaiting verification.");
-                })
-              }
-            >
-              I verified my email
-            </button>
-            <button
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await sendEmailVerification(auth.currentUser);
-                  setMessage("Verification email sent.");
-                })
-              }
-            >
-              Resend email
-            </button>
-          </>
-        )}
         {step === "retry" && (
           <button
             disabled={busy}
@@ -266,12 +236,11 @@ export default function LoginPage({ register = false }) {
             Retry
           </button>
         )}
-        {["verify", "profile", "link", "retry"].includes(step) && (
+        {["profile", "link", "retry"].includes(step) && (
           <button className="block" onClick={() => run(logout)}>
             Sign out
           </button>
         )}
-        {message && <p role="status">{message}</p>}
       </section>
     </main>
   );

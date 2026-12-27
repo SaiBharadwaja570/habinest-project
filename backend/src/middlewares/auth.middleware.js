@@ -15,8 +15,8 @@ export async function verifyIdentity(req, res, next) {
             return res.status(503).json({ message: "Authentication service unavailable." });
         return res.status(401).json({ message: "Please sign in again." });
     }
-    if (!req.identity.email || !req.identity.email_verified)
-        return res.status(403).json({ message: "Verify your email to continue." });
+    if (!req.identity.email)
+        return res.status(403).json({ message: "Email is required to continue." });
     next();
 }
 
