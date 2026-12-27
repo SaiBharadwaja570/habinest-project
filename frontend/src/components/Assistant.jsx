@@ -5,17 +5,17 @@ import Markdown from 'react-markdown'
 import {MapPin, ArrowUpRight} from 'lucide-react'
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { ArrowUp, Search, Sparkles, RotateCcw } from "lucide-react"
+import { ArrowUp, X, Sparkles, RotateCcw } from "lucide-react"
 
 const prompts = ["Women in Whitefield under ₹8,000", "Cheapest PG for women", "Show double sharing in Bengaluru"]
 const chip = "rounded-full border border-blue-200 bg-white text-blue-800 px-3 py-2 text-sm hover:bg-blue-50 cursor-pointer disabled:opacity-50"
 
 function Cards({items, homes}) {
-  return <div className="grid gap-4 md:grid-cols-2 mt-5">{items.map(s=>{
+  return <div className="grid gap-4  mt-5">{items.map(s=>{
     const photo = s.photo || homes?.find(h=>h._id===s._id)?.photo
     return <Link key={s._id} to={"/"+s._id} className="group block rounded-2xl bg-white border border-slate-200 shadow-sm hover:border-blue-400 hover:shadow-md focus-visible:ring-2 focus-visible:ring-blue-600 transition overflow-hidden">
       <div className="flex items-center gap-4 p-4">
-        <div className="relative w-24 h-28 sm:w-32 rounded-xl overflow-hidden shrink-0 bg-slate-100">
+        <div className="relative w-24 h-28  rounded-xl overflow-hidden shrink-0 bg-slate-100">
           {photo && <img src={photo} alt="" className="size-full object-cover"/>}
           {s.citation && <span className="absolute left-2 top-2 bg-white rounded-md shadow-sm text-xs font-bold px-2 py-1 text-slate-800">{s.citation}</span>}
         </div>
@@ -35,7 +35,7 @@ function Cards({items, homes}) {
     </Link>
   })}</div>
 }
-export default function Assistant({listings,refresh,ownerPage=false}) {
+export default function Assistant({listings,refresh,ownerPage=false,opened,close}) {
   const [turns,update]=useState([])
   const [query,setQuery]=useState("")
   const [busy,wait]=useState(false)
@@ -46,7 +46,7 @@ export default function Assistant({listings,refresh,ownerPage=false}) {
   const request=useRef(null)
   const last=turns.findLast(t=>Array.isArray(t.sources))?.sources
   const visible=pending?.items || (last?.length ? last : listings)
-  useEffect(()=>{if(log.current && turns.length)log.current.scrollTop=log.current.lastElementChild.offsetTop},[turns])
+  useEffect(()=>{if(log.current && turns.length)log.current.parentElement.scrollTop=log.current.lastElementChild.offsetTop},[turns])
   function clear(){
     request.current?.abort()
     update([]);prepare(null);clarify(null);fail("");setQuery("");wait(false)
@@ -105,13 +105,18 @@ export default function Assistant({listings,refresh,ownerPage=false}) {
       if(!signal.aborted){update(turns);setQuery(question);fail("I couldn’t complete that request. Please try again.")}
     }finally{if(!signal.aborted)wait(false)}
   }
-  return <section className="rounded-3xl bg-white shadow-sm overflow-hidden text-slate-900 mb-4">
-    <div className="bg-[#102c49] px-5 py-4 flex justify-between items-center text-white">
-      <h2 className="flex items-center gap-2 font-semibold text-lg"><Sparkles size={20}/> Habinest assistant</h2>
-      <button onClick={clear} className="flex items-center gap-2 text-sm rounded-full px-3 py-2 hover:bg-white/10"><RotateCcw size={15}/> Reset chat</button>
+
+  const input=useRef(null)
+  useEffect(()=>{if(opened)input.current?.focus({preventScroll:true})},[opened])
+  useEffect(()=>()=>request.current?.abort(),[])
+  return <section className="chat overflow-hidden">
+    <div className="chatbar flex items-center text-white">
+      <Sparkles size={18}/><strong className="grow">Ask Habinest</strong>
+      <button onClick={clear} className="flex items-center gap-1 text-sm" aria-label="Reset chat"><RotateCcw size={15}/>Reset</button>
+      <button onClick={close} aria-label="Close chat"><X size={20}/></button>
     </div>
-    <div className="p-5 bg-slate-50"><div ref={log} role="log" aria-label="Conversation" className="max-h-[60vh] relative overflow-y-auto space-y-4 pr-1">
-          <p className="text-lg font-medium">{ownerPage?"Ask me to create a listing, update rent or check visits.":"Find a PG or ask me to save a property below."}</p>
+    <div className="chat-body"><div ref={log} role="log" aria-label="Conversation" className="relative space-y-4">
+          <p className="font-medium">{ownerPage?"Ask me to create a listing, update rent or check visits.":"Where would you like to live? Tell me your budget and what matters to you."}</p>
           {turns.map((t,i)=><div key={i}>
             <p className="ml-auto w-fit max-w-[85%] break-words bg-blue-600 rounded-2xl rounded-br-sm px-4 py-3 text-white">{t.question}</p>
             <div className="mt-4 pb-2">
@@ -129,8 +134,9 @@ export default function Assistant({listings,refresh,ownerPage=false}) {
       {action?.task&&<OwnerAssistant kind={action.task} text={action.text} close={()=>prepare(null)} refresh={refresh}/>}
       {action?.kind&&<Action {...action} close={()=>prepare(null)}/>}
       {!turns.length&&!ownerPage&&<div className="flex gap-2 flex-wrap mt-3">{prompts.map(q=><button key={q} className={chip} onClick={()=>ask(q)}>{q}</button>)}</div>}
-      <form className="mt-4 flex p-2 bg-white rounded-2xl border border-slate-300 focus-within:border-blue-500" onSubmit={e=>{e.preventDefault();ask(query)}}>
-        <input aria-label="Message Habinest" className="min-w-0 flex-1 px-2 outline-none" maxLength={600} placeholder={pending?"Which property?":ownerPage?"Try “Show my visits”":"Tell me what matters to you…"} value={query} onChange={e=>setQuery(e.target.value)}/>
+    </div><div className="composer">
+      <form className="flex p-2 bg-white rounded-2xl border border-slate-300 focus-within:border-blue-500" onSubmit={e=>{e.preventDefault();ask(query)}}>
+        <input ref={input} aria-label="Message Habinest" className="min-w-0 flex-1 px-2 outline-none" maxLength={600} placeholder={pending?"Which property?":ownerPage?"Try “Show my visits”":"Tell me what matters to you…"} value={query} onChange={e=>setQuery(e.target.value)}/>
         <button aria-label="Send message" disabled={busy||!query.trim()} className="bg-blue-600 disabled:opacity-50 rounded-xl p-3 text-white"><ArrowUp size={20}/></button>
       </form>
       {error&&<p role="alert">{error}</p>}

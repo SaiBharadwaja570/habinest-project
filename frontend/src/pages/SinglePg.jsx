@@ -1,3 +1,4 @@
+import {useChatListings} from "../components/ChatWidget";
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useParams, Link } from 'react-router-dom'
@@ -8,6 +9,7 @@ import '../App.css'
 const SinglePg = () => {
     const { id } = useParams()
     const [pgData, setPgData] = useState(null)
+  useChatListings(pgData?[pgData]:[])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState(null)
     const [isBookmarked, setIsBookmarked] = useState(false)
@@ -462,7 +464,7 @@ const SinglePg = () => {
                                 <div className="preview-details">
                                     <h4>{pgData.name}</h4>
                                     <p>{pgData.address}</p>
-                                    <p>₹{pgData.priceRange}</p>
+                                    <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month</p>
                                 </div>
                             </div>
                             
@@ -506,7 +508,7 @@ const SinglePg = () => {
                                 <div className="preview-details">
                                     <h4>{pgData.name}</h4>
                                     <p>{pgData.address}</p>
-                                    <p>₹{pgData.priceRange}</p>
+                                    <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month</p>
                                 </div>
                             </div>
 
@@ -660,12 +662,12 @@ const SinglePg = () => {
 
                         <div className="pg-price">
                             <h3>Price</h3>
-                            <p>₹{pgData.priceRange}</p>
+                            <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month</p>
                         </div>
 
                         <div className="pg-gender">
-                            <h3>Gender</h3>
-                            <p>{pgData.gender}</p>
+                            <h3>Room</h3>
+                            <p>{pgData.gender} · {pgData.sharingType} sharing</p>
                         </div>
 
                         {/* Rating Summary */}
@@ -724,7 +726,7 @@ const SinglePg = () => {
             <div className="pg-map-container">
                 <h2>Location</h2>
                 <div className="pg-map-wrapper">
-                    <Map coords={pgData.location.coordinates} name={pgData.name} />
+                    <Map coords={pgData.location?.coordinates} name={pgData.name} />
                 </div>
             </div>
         </div>
