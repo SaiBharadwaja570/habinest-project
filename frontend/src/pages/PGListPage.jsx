@@ -1,22 +1,27 @@
 import {useChatListings} from "../components/ChatWidget";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useCatalog } from "../components/Catalog";
 export default function Listings() {
   const { rows, status, refresh } = useCatalog("/api/pg/owner-pgs");
   useChatListings(rows,refresh,true)
   const [error, fail] = useState("");
-  async function remove(p) {
-    if (!confirm("Delete " + p.name + "? This can’t be undone.")) return;
+  const dialog=useRef(null)
+  const [target,choose]=useState(null)
+  const [deleting,setDeleting]=useState(false)
+  async function remove() {
+    const p=target
+    setDeleting(true)
     try {
       await axios.delete("/api/pg/" + p._id);
       fail("");
+      dialog.current.close();
       refresh();
     } catch {
       fail("Couldn’t delete this listing. Try again.");
-    }
+    } finally {setDeleting(false)}
   }
   return (
     <main className="wrap page">
@@ -27,7 +32,15 @@ export default function Listings() {
           Add PG
         </Link>
       </div>
-      {error && <p role="alert">{error}</p>}
+      <dialog ref={dialog} className="delete-dialog" aria-labelledby="delete-title" onCancel={e=>{if(deleting)e.preventDefault()}}>
+        <h2 id="delete-title">Delete listing?</h2>
+        <p>{target?.name} will be removed permanently. This cannot be undone.</p>
+        {error && <p role="alert">{error}</p>}
+        <div className="line">
+          <button autoFocus className="btn outlineBtn" disabled={deleting} onClick={()=>dialog.current.close()}>Cancel</button>
+          <button className="btn accent" disabled={deleting} onClick={remove}>{deleting?"Deleting…":"Delete listing"}</button>
+        </div>
+      </dialog>
       {status ||
         (!rows.length ? (
           <p>Add your first PG to start taking visit requests.</p>
@@ -54,7 +67,7 @@ export default function Listings() {
                 <button
                   className="textlink"
                   aria-label={"Delete " + p.name}
-                  onClick={() => remove(p)}
+                  onClick={() => {choose(p);fail("");dialog.current.showModal()}}
                 >
                   <Trash2 size={19} />
                 </button>

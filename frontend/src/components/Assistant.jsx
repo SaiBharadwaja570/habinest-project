@@ -1,14 +1,21 @@
+import ChatProgress from "./ChatProgress"
 import { apiFetch } from "../lib/auth";
 import OwnerAssistant from './OwnerAssistant'
 import Action from './AssistantAction'
 import Markdown from 'react-markdown'
-import {MapPin, ArrowUpRight} from 'lucide-react'
+import {MapPin, ArrowUpRight, ImageOff} from 'lucide-react'
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { ArrowUp, X, Sparkles, RotateCcw } from "lucide-react"
+import { ArrowUp, Square, X, Sparkles, RotateCcw } from "lucide-react"
 
 const prompts = ["Women in Whitefield under ₹8,000", "Cheapest PG for women", "Show double sharing in Bengaluru"]
 const chip = "rounded-full border border-blue-200 bg-white text-blue-800 px-3 py-2 text-sm hover:bg-blue-50 cursor-pointer disabled:opacity-50"
+
+function Thumbnail({photo}) {
+  const [failed,setFailed]=useState(false)
+  if(!photo||failed)return <span role="img" aria-label="Photo unavailable" className="grid place-items-center size-full text-slate-500"><ImageOff size={21}/></span>
+  return <img src={photo} alt="" className="size-full object-cover" onError={()=>setFailed(true)}/>
+}
 
 function Cards({items, homes}) {
   return <div className="grid gap-4  mt-5">{items.map(s=>{
@@ -16,7 +23,7 @@ function Cards({items, homes}) {
     return <Link key={s._id} to={"/"+s._id} className="group block rounded-2xl bg-white border border-slate-200 shadow-sm hover:border-blue-400 hover:shadow-md focus-visible:ring-2 focus-visible:ring-blue-600 transition overflow-hidden">
       <div className="flex items-center gap-4 p-4">
         <div className="relative w-24 h-28  rounded-xl overflow-hidden shrink-0 bg-slate-100">
-          {photo && <img src={photo} alt="" className="size-full object-cover"/>}
+          <Thumbnail key={photo} photo={photo}/>
           {s.citation && <span className="absolute left-2 top-2 bg-white rounded-md shadow-sm text-xs font-bold px-2 py-1 text-slate-800">{s.citation}</span>}
         </div>
         <div className="min-w-0">
@@ -36,6 +43,17 @@ function Cards({items, homes}) {
   })}</div>
 }
 export default function Assistant({listings,refresh,ownerPage=false,opened,close}) {
+  // Search results omit photos. Keep the catalog separate from visible action targets.
+  const [catalog,setCatalog]=useState([])
+  useEffect(()=>{
+    if(!opened)return
+    const controller=new AbortController()
+    fetch("/api/pg",{signal:controller.signal})
+      .then(response=>response.ok?response.json():null)
+      .then(body=>{if(Array.isArray(body?.data))setCatalog(body.data)})
+      .catch(()=>{}) // Visible listings and the unavailable state still work offline.
+    return ()=>controller.abort()
+  },[opened])
   const [turns,update]=useState([])
   const [query,setQuery]=useState("")
   const [busy,wait]=useState(false)
@@ -50,6 +68,14 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
   function clear(){
     request.current?.abort()
     update([]);prepare(null);clarify(null);fail("");setQuery("");wait(false)
+  }
+  function stop(event){
+    event.preventDefault()
+    request.current?.abort()
+    setQuery(turns.at(-1)?.question || "")
+    update(turns.slice(0,-1))
+    wait(false)
+    fail("")
   }
   async function ask(text){
     const question=text.trim()
@@ -99,7 +125,7 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
         clarify({kind,items:visible})
         return reply("Which property do you mean? Reply with its name or number.\n\n"+visible.slice(0,8).map((h,i)=>(i+1)+". "+h.name).join("\n"))
       }
-      reply("Please confirm the details for **"+home.name+"** below.")
+      reply(kind==="visit"?"What date would you like to visit?":"Review the details below before continuing.")
       prepare({kind,items:[home],profile})
     }catch{
       if(!signal.aborted){update(turns);setQuery(question);fail("I couldn’t complete that request. Please try again.")}
@@ -122,9 +148,9 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
             <div className="mt-4 pb-2">
               <div className="flex items-center gap-2 mb-2 text-blue-700 text-sm font-semibold"><Sparkles size={16}/> Habinest</div>
               <div className="text-slate-700 leading-7 space-y-2 [&_strong]:text-slate-950 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 [&_li]:marker:text-blue-500 [&_li]:my-1">
-                <Markdown skipHtml allowedElements={["p","ul","ol","li","strong","em","br"]} unwrapDisallowed>{t.answer || "Checking the listings…"}</Markdown>
+                {busy && i===turns.length-1 && !t.answer ? <ChatProgress question={t.question}/> : <Markdown skipHtml allowedElements={["p","ul","ol","li","strong","em","br"]} unwrapDisallowed>{t.answer}</Markdown>}
               </div>
-              {t.sources?.length>0 && <Cards items={t.sources} homes={listings}/>}
+              {t.sources?.length>0 && <Cards items={t.sources} homes={[...listings,...catalog]}/>}
 
             </div>
           </div>)}
@@ -135,9 +161,9 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
       {action?.kind&&<Action {...action} close={()=>prepare(null)}/>}
       {!turns.length&&!ownerPage&&<div className="flex gap-2 flex-wrap mt-3">{prompts.map(q=><button key={q} className={chip} onClick={()=>ask(q)}>{q}</button>)}</div>}
     </div><div className="composer">
-      <form className="flex p-2 bg-white rounded-2xl border border-slate-300 focus-within:border-blue-500" onSubmit={e=>{e.preventDefault();ask(query)}}>
-        <input ref={input} aria-label="Message Habinest" className="min-w-0 flex-1 px-2 outline-none" maxLength={600} placeholder={pending?"Which property?":ownerPage?"Try “Show my visits”":"Tell me what matters to you…"} value={query} onChange={e=>setQuery(e.target.value)}/>
-        <button aria-label="Send message" disabled={busy||!query.trim()} className="bg-blue-600 disabled:opacity-50 rounded-xl p-3 text-white"><ArrowUp size={20}/></button>
+      <form className="flex p-2 bg-white rounded-2xl border border-slate-300 " onSubmit={e=>{e.preventDefault();ask(query)}}>
+        <input readOnly={busy} ref={input} aria-label="Message Habinest" className="min-w-0 flex-1 px-2 outline-none" maxLength={600} placeholder={pending?"Which property?":ownerPage?"Try “Show my visits”":"Tell me what matters to you…"} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <button type={busy?"button":"submit"} onClick={busy?stop:undefined} aria-label={busy?"Stop response":"Send message"} disabled={!busy&&!query.trim()} className="bg-blue-600 disabled:opacity-50 rounded-xl p-3 text-white">{busy?<Square size={20} fill="currentColor"/>:<ArrowUp size={20}/>}</button>
       </form>
       {error&&<p role="alert">{error}</p>}
     </div>

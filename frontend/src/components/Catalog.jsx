@@ -1,3 +1,4 @@
+import {Skeleton} from "./Feedback";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
@@ -30,7 +31,7 @@ export function useCatalog(url = "/api/pg") {
         </button>
       </p>
     ) : !rows ? (
-      <p role="status">Loading…</p>
+      <Skeleton kind={url.endsWith("owner-pgs")||url.endsWith("show")?"rows":"rooms"}/>
     ) : null,
   };
 }

@@ -1,3 +1,4 @@
+import {Bookmark} from "lucide-react"
 import {useChatListings} from "../components/ChatWidget";
 import { Link } from "react-router-dom";
 import { Rooms, useCatalog } from "../components/Catalog";
@@ -6,20 +7,11 @@ export default function Bookmarks() {
   const user = useIdentity();
   return (
     <main className="wrap page">
-      <h1>Saved PGs</h1>
-      {user ? (
-        <Saved />
-      ) : (
-        <>
-          <p>Sign in to see your bookmarked rooms.</p>
-          <Link className="btn" to="/login">
-            Sign in
-          </Link>{" "}
-          <Link className="textlink" to="/register">
-            Create account
-          </Link>
-        </>
-      )}
+      {user ? <><h1>Saved PGs</h1><Saved/></> : <section className="saved-empty">
+        <Bookmark size={40} strokeWidth={1.5}/><h1>Saved PGs</h1>
+        <p>Sign in to keep your favourite PGs in one place and compare them later.</p>
+        <div><Link className="btn" to="/login">Sign in</Link><Link className="btn outlineBtn" to="/register">Create account</Link></div>
+      </section>}
     </main>
   );
 }

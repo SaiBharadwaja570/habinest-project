@@ -1,3 +1,4 @@
+import { CalendarDays, CircleCheck } from "lucide-react"
 import { apiFetch } from "../lib/auth";
 import { useState } from "react"
 import { Link } from "react-router-dom"
@@ -42,25 +43,31 @@ export default function Action({kind,items,close,profile}) {
     } catch {set("Could not verify the change. Check your account before retrying.")}
     finally{send(false)}
   }
-  return <form onSubmit={submit} className="mt-4 rounded-2xl border border-blue-200 bg-white p-4 space-y-3 text-sm">
-    <strong>{labels[kind]}</strong>
-    {guest?<p><Link className="text-blue-700 underline" to="/login">Sign in</Link> to continue.</p>:!done&&<>
-      
-      {loaded&&<p>Signed in as {user.name} · {home?.name}</p>}
-      {loaded&&kind==="visit"&&<>
-        <p>The owner will receive your name, email and phone number. This is a request, not a confirmed appointment.</p>
-        <label>Visit date <input required className="border rounded p-2" type="date" name="date" min={today.toISOString().slice(0,10)}/></label>
+
+  return <form onSubmit={submit} className="chat-action">
+    {done ? <strong role="status"><CircleCheck size={20}/>{status}</strong> :
+      guest ? <p><Link className="textlink" to="/login">Sign in</Link> to continue.</p> : <>
+        <header>
+          {kind==="visit" && <CalendarDays size={20}/>}
+          <div><strong>{home?.name}</strong><small>Signed in as {user.name}</small></div>
+        </header>
+        {kind==="visit" && <>
+          <label>Visit date
+            <input required type="date" name="date" min={today.toISOString().slice(0,10)}/>
+          </label>
+          <small>The owner will receive your name, email and phone number. Your visit still needs their confirmation.</small>
+        </>}
+        {kind==="review" && <>
+          <small>This public review replaces any previous review you wrote for this property.</small>
+          <select name="rating" required aria-label="Rating"><option value="">Choose rating</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} / 5</option>)}</select>
+          <textarea name="comment" maxLength={600} required placeholder="Write your review" aria-label="Review"/>
+        </>}
+        {status && <p role="status">{status}</p>}
       </>}
-      {loaded&&kind==="review"&&<>
-        <p>This public review replaces any previous review you wrote for this property.</p>
-        <select name="rating" required aria-label="Rating" className="border rounded p-2"><option value="">Choose rating</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} / 5</option>)}</select>
-        <textarea className="block border rounded w-full p-2" name="comment" maxLength={600} required placeholder="Write your review"/>
-      </>}
-      <button disabled={sending||!id} className="rounded-lg bg-blue-700 text-white px-4 py-2 disabled:opacity-50">{sending?"Checking…":loaded?"Confirm · "+labels[kind]:"Continue"}</button>
-    </>}
-    <button type="button" disabled={sending} onClick={close} className="ml-3 underline">{done?"Done":"Cancel"}</button>
-    <p role="status">{status}</p>
-    {done&&kind==="add"&&<Link to="/bookmarks" className="text-blue-700 underline">View bookmarks</Link>}
+    <div className="action-buttons">
+      {!done&&!guest&&<button disabled={sending||!id} className="btn">{sending?"Checking…":labels[kind]}</button>}
+      {done&&kind==="add"&&<Link to="/bookmarks" className="textlink">View bookmarks</Link>}
+      <button type="button" disabled={sending} onClick={close}>{done?"Done":"Cancel"}</button>
+    </div>
   </form>
 }
-

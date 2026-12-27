@@ -1,3 +1,4 @@
+import {Skeleton} from "../components/Feedback";
 import { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -50,6 +51,7 @@ export default function ListingEditor() {
         Back to my listings
       </Link>
       <h1>{id ? "Edit listing" : "List a PG"}</h1>
+      {!home&&!error&&<Skeleton kind="detail"/>}
       {home && (
         <form className="editor fields" onSubmit={submit}>
           <div>

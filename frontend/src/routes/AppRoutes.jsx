@@ -1,3 +1,4 @@
+import {Skeleton} from "../components/Feedback";
 import ChatWidget from "../components/ChatWidget";
 import Shell from "../components/Shell";
 import Recovery from "../pages/Recovery";
@@ -25,7 +26,7 @@ function App() {
 
   return (
     <ChatWidget key={identity?.uid || "guest"}><Shell>
-      <React.Suspense fallback={<p className="wrap page">Loading…</p>}>
+      <React.Suspense fallback={<div className="wrap page"><Skeleton kind="rows"/></div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/welcome" element={<LoginPage />} />

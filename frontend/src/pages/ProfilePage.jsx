@@ -1,3 +1,4 @@
+import {useNotice,Skeleton} from "../components/Feedback"
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -10,6 +11,7 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 
 const ProfilePage = () => {
+  const {notify,feedback}=useNotice()
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [editField, setEditField] = useState(null);
@@ -36,7 +38,7 @@ const ProfilePage = () => {
     const { currentPassword, newPassword } = passwordData;
 
     if (!currentPassword || !newPassword) {
-      alert("Please fill in both fields.");
+      notify("Please fill in both fields.",true);
       return;
     }
 
@@ -47,11 +49,11 @@ const ProfilePage = () => {
         EmailAuthProvider.credential(identity.email, currentPassword),
       );
       await updatePassword(identity, newPassword);
-      alert("Password changed successfully!");
+      notify("Password changed successfully!");
       setPasswordData({ currentPassword: "", newPassword: "" });
       setEditField(null);
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to change password.");
+      notify(err.response?.data?.message || "Failed to change password.",true);
     }
   };
 
@@ -104,7 +106,7 @@ const ProfilePage = () => {
     try {
       if (field === "Email") {
         await verifyBeforeUpdateEmail(auth.currentUser, formData.email);
-        alert("Check your new email to confirm the change.");
+        notify("Check your new email to confirm the change.");
         setEditField(null);
         return;
       }
@@ -115,18 +117,16 @@ const ProfilePage = () => {
       );
       setEditField(null);
       fetchUser();
-      alert(`${field} updated successfully!`);
+      notify(`${field} updated successfully!`);
     } catch (err) {
-      alert(err.message || "Update failed");
+      notify(err.message || "Update failed",true);
     }
   };
   return (
     <main className="wrap page account fields">
-      <h1>My profile</h1>
+      {feedback}<h1>My profile</h1>
       {!user ? (
-        <button onClick={fetchUser}>
-          {loadError ? loadError + " Retry" : "Loading…"}
-        </button>
+        loadError?<button onClick={fetchUser}>{loadError} Retry</button>:<Skeleton kind="fields"/>
       ) : (
         <>
           <p>{isOwner ? "Property owner" : "Renter"}</p>

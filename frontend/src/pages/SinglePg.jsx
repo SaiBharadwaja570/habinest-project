@@ -1,3 +1,4 @@
+import {useNotice,Skeleton} from "../components/Feedback"
 import {useChatListings} from "../components/ChatWidget";
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
@@ -7,6 +8,7 @@ import { BookmarkPlus, BookmarkCheck, ArrowLeft, Share2, Copy, X, Calendar, Star
 import '../App.css'
 
 const SinglePg = () => {
+  const {notify,feedback}=useNotice()
     const { id } = useParams()
     const [pgData, setPgData] = useState(null)
   useChatListings(pgData?[pgData]:[])
@@ -107,7 +109,7 @@ const SinglePg = () => {
                 { withCredentials: true }
             )
             
-            alert("Review submitted successfully!")
+            notify("Review submitted successfully!")
             setShowReviewModal(false)
             setNewReview({ rating: 5, comment: '' })
             
@@ -119,7 +121,7 @@ const SinglePg = () => {
             if (err.response?.status === 401) {
                 handleAuthError("submit a review")
             } else {
-                alert("Failed to submit review. Please try again.")
+                notify("Failed to submit review. Please try again.",true)
             }
         } finally {
             setReviewSubmitting(false)
@@ -142,7 +144,7 @@ const SinglePg = () => {
             } else if (err.response?.status === 400 && err.response?.data?.message === 'Listing already bookmarked') {
                 setIsBookmarked(true)
             } else {
-                alert("Failed to bookmark. Please try again.")
+                notify("Failed to bookmark. Please try again.",true)
             }
         } finally {
             setBookmarkLoading(false)
@@ -163,7 +165,7 @@ const SinglePg = () => {
             if (err.response?.status === 401) {
                 handleAuthError("remove bookmark")
             } else {
-                alert("Failed to remove bookmark. Please try again.")
+                notify("Failed to remove bookmark. Please try again.",true)
             }
         } finally {
             setBookmarkLoading(false)
@@ -196,9 +198,9 @@ const SinglePg = () => {
                 data: bookingDetails,
                 withCredentials: true
             })
-            console.log("Booking submitted:", bookingDetails)
+
             
-            alert("Visit booked successfully!")
+            notify("Visit booked for "+new Date(bookingDetails.date+"T12:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"})+" at "+pgData.name+".")
             setShowBookingModal(false)
             setBookingDetails({ name: '', email: '', phone: '', date: '' })
         } catch (err) {
@@ -206,7 +208,7 @@ const SinglePg = () => {
             if (err.response?.status === 401) {
                 handleAuthError("book a visit")
             } else {
-                alert("Failed to book visit. Please try again.")
+                notify("Failed to book visit. Please try again.",true)
             }
         } finally {
             setBookingSubmitting(false)
@@ -284,10 +286,7 @@ const SinglePg = () => {
 
     if (isLoading) {
         return (
-            <div className="loading-container">
-                <div className="loading-spinner"></div>
-                <h2>Loading PG details...</h2>
-            </div>
+            <main className="wrap page"><Skeleton kind="detail"/></main>
         )
     }
 
@@ -304,7 +303,7 @@ const SinglePg = () => {
     }
 
     return (
-        <div className='single-pg-container'>
+        <div className='single-pg-container'>{feedback}
             <div className="pg-header">
                 <Link to="/filter" className="back-button">
                     <ArrowLeft size={16} />
@@ -698,7 +697,7 @@ const SinglePg = () => {
                 </div>
 
                 {reviewsLoading ? (
-                    <div className="reviews-loading">Loading reviews...</div>
+                    <Skeleton kind="fields"/>
                 ) : reviews.length > 0 ? (
                     <div className="reviews-list">
                         {reviews.map((review, index) => (

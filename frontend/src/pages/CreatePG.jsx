@@ -1,6 +1,8 @@
+import {useNotice} from "../components/Feedback"
 import React, { useReducer } from 'react'
 import axios from 'axios'
 const CreatePG = () => {
+  const {notify,feedback}=useNotice()
   function reducer(state, action) {
     switch (action.type) {
       case "name":
@@ -46,7 +48,7 @@ const CreatePG = () => {
                 "Content-Type": "multipart/form-data"
             }
         }).then(()=>{
-            alert("PG made")
+            notify("PG made")
         });
     } catch (error) {
         console.error("Upload or submission failed", error)
@@ -54,7 +56,7 @@ const CreatePG = () => {
 }
 
   return (
-    <div>
+    <div>{feedback}
       <input type="text" placeholder='Name' onChange={(e) => dispatch({ type: "name", payload: e.target.value })} />
       <input type="text" placeholder='Address' onChange={(e) => dispatch({ type: "address", payload: e.target.value })} />
       <input type="number" placeholder='Price range' onChange={(e) => dispatch({ type: "price", payload: e.target.value })} />

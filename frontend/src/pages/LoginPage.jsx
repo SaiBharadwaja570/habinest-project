@@ -1,3 +1,4 @@
+import {Skeleton} from "../components/Feedback";
 import { Brand } from "../components/Shell";
 import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -130,7 +131,7 @@ export default function LoginPage({ register = false }) {
     <main className="access">
       <section className="fields space-y-5">
         <Brand />
-        <h1 className="text-2xl font-bold">{titles[step]}</h1>
+        {step==="loading"?<Skeleton kind="fields"/>:<h1>{titles[step]}</h1>}
         {["credentials", "profile", "link"].includes(step) && (
           <form className="space-y-4" onSubmit={submit}>
             {step === "credentials" && (
@@ -147,9 +148,7 @@ export default function LoginPage({ register = false }) {
               </label>
             )}
             {step === "credentials" && (
-              <label className="block">
-                Password
-                <input
+              <div className="password-field"><div><label htmlFor="password">Password</label>{!register&&<Link to="/forgot-password" state={{email}}>Forgot password?</Link>}</div><input id="password"
                   className={input}
                   type="password"
                   autoComplete={register ? "new-password" : "current-password"}
@@ -157,7 +156,7 @@ export default function LoginPage({ register = false }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-              </label>
+              </div>
             )}
             {step === "profile" && (
               <>
@@ -223,25 +222,7 @@ export default function LoginPage({ register = false }) {
           </button></>
         )}
 
-        {step === "credentials" && (
-          <p className="text-sm">
-            Have an older Habinest account? Use your original email to link your
-            profile.
-          </p>
-        )}
-        {step === "credentials" && (
-          <div className="flex justify-between">
-            {!register && (
-              <Link to="/forgot-password" state={{ email }}>
-                Forgot password?
-              </Link>
-            )}
-            <Link to={register ? "/login" : "/register"}>
-              {register ? "Sign in" : "Create account"}
-            </Link>
-          </div>
-        )}
-
+        {step === "credentials" && <p className="auth-switch">{register?"Already have an account?":"New to Habinest?"} <Link state={location.state} to={register?"/login":"/register"}>{register?"Sign in":"Create account"}</Link></p>}
         {step === "verify" && (
           <>
             <p>

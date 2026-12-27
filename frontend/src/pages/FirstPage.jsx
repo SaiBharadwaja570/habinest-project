@@ -1,3 +1,4 @@
+import {Skeleton} from "../components/Feedback";
 import React, {useState, useEffect} from "react";
 import HomePage from './HomePage'
 import axios from "axios";
@@ -26,7 +27,7 @@ const FirstPage = () => {
     if (loading) {
         return (
             <div style={{ textAlign: 'center', marginTop: '50px' }}>
-                <p>Loading...</p>
+                <Skeleton/>
             </div>
         );
     }
