@@ -2,6 +2,18 @@
 
 Python 3.11 FastAPI service for paying-guest listing search and source-linked answers. Express owns users, visits, bookmarks, ratings and listing mutations. This service reads the public `GET /api/pg` collection and returns paths compatible with the existing React `/:id` route.
 
+## How the website chat works
+
+1. The browser sends its sign-in token, when present, to Express. Express verifies the account and passes a trusted role to FastAPI. For an owner it also passes only that owner's public listing fields; guests and renters use the public catalog.
+2. Gemini interprets the user's request and returns an action, area, category, sharing type, and rent ceiling.
+3. For a renter search, `search_rules.py` applies every stated requirement to public listing fields. An unknown area has no exact matches.
+4. Voyage embeds listing text and the question; FAISS ranks only the eligible public listings. Gemini chooses from those ranked rows and writes the reply. This is retrieval-augmented generation (RAG): the reply is based on current listing records.
+5. An owner search uses only that owner's listings. It does not build a separate vector index for each owner. Gemini can answer questions about those records or propose an owner action.
+6. If a renter's requested area has no match, the assistant labels results from other areas as alternatives while retaining the other requirements. It does not claim those areas are nearby.
+7. Owner and bookmark actions are proposals. React opens the relevant page or confirmation form, and Express checks identity and permissions before reading private owner records or changing data.
+
+`main.py` handles HTTP requests, `search_rules.py` holds exact search rules, `rag.py` handles Voyage, FAISS, and Gemini, and `catalog.py` loads public listing data. The website uses one `/v1/ask` path: a LangChain `RunnableLambda` invokes `rag.plan()`. Gemini and Voyage credentials are required for that endpoint.
+
 ## Run locally
 
 From this directory with the Express server running, use PowerShell:
@@ -14,7 +26,7 @@ $env:LISTINGS_URL = 'http://localhost:8000/api/pg'
 .\.venv\Scripts\python -m uvicorn main:app --port 18081
 ```
 
-Open [API docs](http://localhost:18081/docs). Local mode ranks listing text by weighted word overlap and formats answers from the matching records. It works offline after indexing. Rerun the catalog command after listing changes. `GET /readyz` reports the loaded mode and count. Empty refreshes remove all listings. A failed import preserves the previous snapshot.
+Open [API docs](http://localhost:18081/docs). Set `GEMINI_API_KEY` and `VOYAGE_API_KEY` in `ai-backend/.env` or the environment before using `/v1/ask`. The website's live catalog is loaded through `LIVE_CATALOG`; the local `catalog.py` snapshot supports standalone use. `GET /readyz` loads the catalog and prepares the FAISS index for a live catalog. Empty refreshes remove all listings. A failed import preserves the previous snapshot.
 
 ```powershell
 $body = @{question='Triple sharing near Whitefield'; max_rent=6000; location='Whitefield'; limit=3} | ConvertTo-Json

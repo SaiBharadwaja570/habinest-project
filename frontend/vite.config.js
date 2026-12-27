@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   base: "/",
-  server: {proxy: {"/api": "http://127.0.0.1:8121", "/v1": "http://127.0.0.1:8132"}},
+  server: {proxy: {"/api": "http://127.0.0.1:8121", "/v1": "http://127.0.0.1:8121"}},
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

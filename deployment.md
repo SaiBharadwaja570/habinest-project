@@ -64,7 +64,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Check the revision logs.' }
 $url = gcloud run services describe $service --region=$region --format='value(status.url)'
 $url
 (Invoke-RestMethod "$url/api/pg").data.Count
-$body = @{agent=$true;question='Cheapest PG for a woman'} | ConvertTo-Json
+$body = @{question='Cheapest PG for a woman'} | ConvertTo-Json
 Invoke-RestMethod "$url/v1/ask" -Method Post -ContentType 'application/json' -Body $body
 ```
 

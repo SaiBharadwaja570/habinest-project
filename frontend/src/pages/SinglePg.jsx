@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useParams, Link } from 'react-router-dom'
 import Map from '../components/Map'
-import { BookmarkPlus, BookmarkCheck, ArrowLeft, Share2, Copy, X, Calendar, Star, MessageSquare } from 'lucide-react'
+import { BookmarkPlus, BookmarkCheck, ArrowLeft, Share2, Copy, X, Calendar, Star, MessageSquare, Pencil } from 'lucide-react'
 import '../App.css'
 
 const SinglePg = () => {
@@ -15,6 +15,7 @@ const SinglePg = () => {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState(null)
     const [isBookmarked, setIsBookmarked] = useState(false)
+    const [canEdit, setCanEdit] = useState(false)
     const [bookmarkLoading, setBookmarkLoading] = useState(false)
     const [showBookingModal, setShowBookingModal] = useState(false)
     const [showShareModal, setShowShareModal] = useState(false)
@@ -61,6 +62,16 @@ const SinglePg = () => {
                     if (bookmarkErr.response?.status !== 401) {
                         console.error("Error fetching bookmark status:", bookmarkErr)
                     }
+                }
+
+                // Check if signed-in user owns this listing
+                try {
+                    const userRes = await axios.get('/api/user')
+                    const user = userRes.data?.data
+                    const ownsPg = user?.type === 'owner' && (user.myPg || []).some((pg) => String(pg?._id || pg) === String(id))
+                    setCanEdit(ownsPg)
+                } catch {
+                    setCanEdit(false)
                 }
                 
                 // Fetch reviews and average rating
@@ -345,6 +356,13 @@ const SinglePg = () => {
                         <Calendar size={20} />
                         <span>Book a Visit</span>
                     </button>
+
+                    {canEdit && (
+                        <Link to={`/update-pg/${id}`} className="share-button">
+                            <Pencil size={18} />
+                            <span>Edit</span>
+                        </Link>
+                    )}
                 </div>
             </div>
 
@@ -463,7 +481,7 @@ const SinglePg = () => {
                                 <div className="preview-details">
                                     <h4>{pgData.name}</h4>
                                     <p>{pgData.address}</p>
-                                    <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month</p>
+                                    <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month onwards</p>
                                 </div>
                             </div>
                             
@@ -507,7 +525,7 @@ const SinglePg = () => {
                                 <div className="preview-details">
                                     <h4>{pgData.name}</h4>
                                     <p>{pgData.address}</p>
-                                    <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month</p>
+                                    <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month onwards</p>
                                 </div>
                             </div>
 
@@ -661,7 +679,7 @@ const SinglePg = () => {
 
                         <div className="pg-price">
                             <h3>Price</h3>
-                            <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month</p>
+                            <p>₹{Number(pgData.priceRange).toLocaleString("en-IN")} / month onwards</p>
                         </div>
 
                         <div className="pg-gender">

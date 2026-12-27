@@ -33,3 +33,11 @@ export async function apiFetch(path, options = {}) {
   if (token) headers.set("Authorization", token);
   return fetch(path, { ...options, headers });
 }
+
+export async function assistantFetch(path, options = {}) {
+  if (!path.startsWith("/v1/")) throw new Error("Expected a Habinest assistant path");
+  const headers = new Headers(options.headers);
+  const token = await bearer();
+  if (token) headers.set("Authorization", token);
+  return fetch(path, { ...options, headers });
+}

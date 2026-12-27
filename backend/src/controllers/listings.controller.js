@@ -69,17 +69,20 @@ const createPG = asyncHandler(async (req, res) => {
 
   const imageUrlOnCloudinary = await uploadImageOnCloudinary(localImagePath);
 
-  // Geocode the address
-  const coordinatesResult = await getCoordinatesFromAddress(address);
-  if (!coordinatesResult?.lat || !coordinatesResult?.lon) {
-    throw new ApiError(400, "Could not determine valid coordinates for the address.");
-  }
-
-  const latitude = parseFloat(coordinatesResult.lat);
-  const longitude = parseFloat(coordinatesResult.lon);
-
-  if (isNaN(latitude) || isNaN(longitude)) {
-    throw new ApiError(400, "Invalid latitude or longitude values.");
+  // Geocode the address (optional — don't block listing creation if unavailable)
+  let location;
+  try {
+    const coordinatesResult = await getCoordinatesFromAddress(address);
+    const latitude = parseFloat(coordinatesResult?.lat);
+    const longitude = parseFloat(coordinatesResult?.lon);
+    if (!isNaN(latitude) && !isNaN(longitude)) {
+      location = {
+        type: 'Point',
+        coordinates: [longitude, latitude],
+      };
+    }
+  } catch (err) {
+    console.warn("Geocoding skipped for address:", address, err.message);
   }
 
   // Create PG listing
@@ -90,10 +93,7 @@ const createPG = asyncHandler(async (req, res) => {
     sharingType,
     photo: imageUrlOnCloudinary.url,
     gender,
-    location: {
-      type: 'Point',
-      coordinates: [longitude, latitude],
-    },
+    ...(location ? { location } : {}),
   });
   console.log(list)
   const ownerId = req.user._id;
@@ -212,24 +212,21 @@ const updatePG = asyncHandler(async (req, res) => {
     updateData.photo = imageUrlOnCloudinary.url;
   }
 
-  // Handle address change - update coordinates if address is being updated
+  // Handle address change - update coordinates if available (optional)
   if (address?.trim() && address.trim() !== existingPg.address) {
-    const coordinatesResult = await getCoordinatesFromAddress(address.trim());
-    if (!coordinatesResult?.lat || !coordinatesResult?.lon) {
-      throw new ApiError(400, "Could not determine valid coordinates for the new address.");
+    try {
+      const coordinatesResult = await getCoordinatesFromAddress(address.trim());
+      const latitude = parseFloat(coordinatesResult?.lat);
+      const longitude = parseFloat(coordinatesResult?.lon);
+      if (!isNaN(latitude) && !isNaN(longitude)) {
+        updateData.location = {
+          type: 'Point',
+          coordinates: [longitude, latitude],
+        };
+      }
+    } catch (err) {
+      console.warn("Geocoding skipped for updated address:", address.trim(), err.message);
     }
-
-    const latitude = parseFloat(coordinatesResult.lat);
-    const longitude = parseFloat(coordinatesResult.lon);
-
-    if (isNaN(latitude) || isNaN(longitude)) {
-      throw new ApiError(400, "Invalid latitude or longitude values.");
-    }
-
-    updateData.location = {
-      type: 'Point',
-      coordinates: [longitude, latitude],
-    };
   }
 
   // Update the PG

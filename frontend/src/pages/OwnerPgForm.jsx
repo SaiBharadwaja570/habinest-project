@@ -10,12 +10,21 @@ export default function ListingEditor() {
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
   const [photo, preview] = useState("");
+  const [sharingTypes, setSharingTypes] = useState(["Single"]);
   useEffect(() => {
     const c = new AbortController();
     if (id)
       axios
         .get("/api/pg/" + id, { signal: c.signal })
-        .then((r) => set(r.data.data))
+        .then((r) => {
+          const d = r.data.data;
+          set(d);
+          const parsed = (d.sharingType || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          setSharingTypes(parsed.length ? parsed : ["Single"]);
+        })
         .catch(() => {
           if (!c.signal.aborted) fail("Unable to load this property.");
         });
@@ -30,8 +39,14 @@ export default function ListingEditor() {
   );
   async function submit(e) {
     e.preventDefault();
+    if (!sharingTypes.length) {
+      fail("Select at least one room sharing type.");
+      return;
+    }
     const data = new FormData(e.currentTarget);
+    data.set("sharingType", sharingTypes.join(", "));
     if (!data.get("photo").size) data.delete("photo");
+    fail("");
     wait(true);
     try {
       if (id) await axios.put("/api/pg/" + id, data);
@@ -74,14 +89,27 @@ export default function ListingEditor() {
               />
             </label>
             <div className="line">
-              <label>
-                Room type
-                <select name="sharingType" defaultValue={home.sharingType}>
-                  <option>Single</option>
-                  <option>Double</option>
-                  <option>Triple</option>
-                </select>
-              </label>
+              <fieldset>
+                <legend>Room types</legend>
+                <div className="flex flex-wrap gap-3 mt-1">
+                  {["Single", "Double", "Triple"].map((opt) => (
+                    <label key={opt} className="inline-flex items-center gap-1.5 font-normal">
+                      <input
+                        type="checkbox"
+                        checked={sharingTypes.includes(opt)}
+                        onChange={(e) =>
+                          setSharingTypes((prev) =>
+                            e.target.checked
+                              ? [...prev, opt]
+                              : prev.filter((item) => item !== opt),
+                          )
+                        }
+                      />
+                      {opt}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <label>
                 For
                 <select name="gender" defaultValue={home.gender}>

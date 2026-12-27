@@ -70,7 +70,7 @@ Invoke-RestMethod http://127.0.0.1:8132/healthz
 Invoke-RestMethod http://127.0.0.1:8132/readyz
 ```
 
-Vite serves `5173` and forwards `/api` to Express on `8121` and `/v1` to FastAPI on `8132`. Readiness may call Voyage to index the catalog. The live snapshot had 50 properties. Future counts can change.
+Vite serves `5173` and forwards `/api` and `/v1` to Express on `8121`. Express verifies any supplied identity and forwards `/v1` to FastAPI on `8132`. Readiness may call Voyage to index the catalog. The live snapshot had 50 properties. Future counts can change.
 
 - **Guest** — filter by name, open a result and ask “Cheapest PG for a woman.” Reply “Anywhere.” Check that only women's properties appear. Reset chat and try another area.
 - **Signed-in renter** — in demo mode, register and log in. Ask “Bookmark the first one.” Confirm the right name. Check Bookmarks. Try a visit request and cancel before submitting.

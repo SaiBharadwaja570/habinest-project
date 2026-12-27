@@ -1,18 +1,17 @@
 import os
-import re
 from threading import Lock
 from time import monotonic
-from typing import Annotated
+from typing import Annotated, Literal
 
+import httpx
 from fastapi import FastAPI, HTTPException
+from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel, ConfigDict, Field
 
-from catalog import rank, read_index
+import rag
+from catalog import Listing, public_listings, rank, read_index
 from cloud import Vertex
 from filters import select
-import httpx
-import rag
-from catalog import public_listings
 
 app = FastAPI(title="Habinest listing assistant")
 _lock = Lock()
@@ -43,7 +42,8 @@ class Turn(BaseModel):
 
 
 class Query(BaseModel):
-    agent: bool = False
+    role: Literal["guest", "user", "owner"] = "guest"
+    owner_listings: list[Listing] = Field(default_factory=list, max_length=200)
     pending: str = Field(default="", max_length=16)
     visible: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=100)
     history: list[Turn] = Field(default_factory=list, max_length=10)
@@ -72,8 +72,12 @@ def ready():
 
 
 def retrieve(q):
-    catalog = index()
-    if catalog["rows"] and os.getenv("LIVE_CATALOG") and all(rag.keys()):
+    if q.role == "owner":
+        catalog = {"mode":"local", "rows":[{"listing":home.model_dump(by_alias=True)}
+                                             for home in q.owner_listings]}
+    else:
+        catalog = index()
+    if q.role != "owner" and catalog["rows"] and os.getenv("LIVE_CATALOG") and all(rag.keys()):
         try:
             rag.prepare(catalog)
         except Exception:
@@ -93,14 +97,14 @@ def retrieve(q):
     if q.listing_ids:
         positions = {key:i for i,key in enumerate(q.listing_ids)}
         matches = sorted((r["listing"] for r in rows), key=lambda s:positions[s["_id"]])
-    elif rows and catalog["mode"] == "local" and all(rag.keys()):
+    elif rows and q.role != "owner" and catalog["mode"] == "local" and all(rag.keys()):
         try:
             matches = rag.search(catalog, rows, q.question)
         except Exception:
             raise HTTPException(503, "Voyage embedding unavailable.")
     else:
         matches = rank(rows, q.question, vector)
-    if cheap or (filtered and not matches):
+    if cheap or (filtered and not matches) or (q.role == "owner" and not matches):
         matches = [r["listing"] for r in rows]
     if q.listing_ids:
         ranked_ids = {item["_id"] for item in matches}
@@ -117,65 +121,22 @@ def search(q: Query):
 
 @app.post("/v1/ask")
 def ask(q: Query):
-    if q.agent and all(rag.keys()):
-        try:
-            catalog=index()
-            listings=sorted((r["listing"] for r in catalog["rows"]), key=lambda h:h["priceRange"])
-            if listings and os.getenv("LIVE_CATALOG"):
-                try:
-                    rag.prepare(catalog)
-                except Exception:
-                    import logging
-                    logging.warning("Vector refresh delayed; using live records")
-            return RunnableLambda(lambda query: rag.plan(query.question, query.visible, query.pending,
-                [t.model_dump() for t in query.history],listings,query.limit)).invoke(q)
-        except Exception:
-            raise HTTPException(503, "Assistant unavailable")
-
-    return chain.invoke(q)
-
-
-def respond(state):
-    q, sources = state["query"], state["sources"]
-    if not sources:
-        return {"answer": "No matching listing found in the current index.", "sources": []}
-    answer = ""
-    engine = "Local filters"
-    if all(rag.keys()) and not os.getenv("INDEX_BUCKET"):
-        try:
-            answer = rag.answer(q.question, sources, [t.model_dump() for t in q.history])
-            engine = "Voyage + FAISS + Gemini"
-        except Exception:
-            raise HTTPException(503, "Gemini unavailable.")
-    elif os.getenv("INDEX_BUCKET"):
-        engine = "Vertex"
-        try:
-            answer = Vertex().answer(q.question, sources)
-        except Exception:
-            raise HTTPException(503, "Answer generation unavailable.")
-    refs = [int(n) for n in re.findall(r"\[(\d+)\]", answer)]
-    if not refs or not all(1 <= n <= len(sources) for n in refs):
-        if engine != "Local filters":
-            engine = "Retrieved listings only"
-        answer = "\n".join(f'{s["name"]} in {s["address"]} lists rent of ₹{s["priceRange"]:g} '
-                           f'and {s["sharingType"]} sharing [{s["citation"]}].' for s in sources)
-        if len(sources) > 1 and re.search(r"compare|cheaper|difference", q.question, re.I):
-            rents = [s["priceRange"] for s in sources]
-            answer += f"\nMonthly rent difference: ₹{max(rents)-min(rents):g}."
-    return {"answer": answer, "sources": sources, "engine":engine}
-
-
-
-
-from langchain_core.runnables import RunnableLambda, RunnableParallel, RunnablePassthrough
-
-chain = (RunnableParallel(query=RunnablePassthrough(), sources=RunnableLambda(retrieve))
-         | RunnableLambda(respond)).with_config(run_name="Habinest listing assistant")
-
-
-
-
-
-
-
-
+    if not all(rag.keys()):
+        raise HTTPException(503, "Gemini and Voyage credentials are required.")
+    try:
+        if q.role == "owner":
+            listings = sorted((home.model_dump(by_alias=True) for home in q.owner_listings),
+                              key=lambda home: home["priceRange"])
+        else:
+            catalog = index()
+            listings = sorted((row["listing"] for row in catalog["rows"]),
+                              key=lambda home: home["priceRange"])
+        if q.role != "owner" and listings and os.getenv("LIVE_CATALOG"):
+            rag.prepare(catalog)
+        return RunnableLambda(lambda query: rag.plan(
+            query.question, query.visible, query.pending,
+            [turn.model_dump() for turn in query.history], listings, query.limit,
+            role=query.role,
+        )).invoke(q)
+    except Exception:
+        raise HTTPException(503, "Assistant unavailable")

@@ -1,5 +1,5 @@
 import ChatProgress from "./ChatProgress"
-import { apiFetch } from "../lib/auth";
+import { apiFetch, assistantFetch, useIdentity } from "../lib/auth";
 import OwnerAssistant from './OwnerAssistant'
 import Action from './AssistantAction'
 import Markdown from 'react-markdown'
@@ -43,6 +43,7 @@ function Cards({items, homes}) {
   })}</div>
 }
 export default function Assistant({listings,refresh,ownerPage=false,opened,close}) {
+  const identity=useIdentity()
   // Search results omit photos. Keep the catalog separate from visible action targets.
   const [catalog,setCatalog]=useState([])
   useEffect(()=>{
@@ -69,6 +70,7 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
     request.current?.abort()
     update([]);prepare(null);clarify(null);fail("");setQuery("");wait(false)
   }
+  useEffect(()=>{clear()},[identity?.uid])
   function stop(event){
     event.preventDefault()
     request.current?.abort()
@@ -83,13 +85,13 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
     request.current=new AbortController()
     const signal=request.current.signal
     setQuery("");fail("");wait(true);prepare(null)
-    const reply=answer=>update([...turns,{question,answer}])
+    const reply=(answer,sources)=>update([...turns,{question,answer,sources}])
     update([...turns,{question}])
     try{
       const follow=last?.length && /\b(these|those|them|which one|cheaper|first one|second one|their|both|difference)\b/i.test(question)
       const history=turns.filter(t=>Array.isArray(t.sources)).slice(-10).map(t=>({question:t.question,answer:t.answer.slice(0,2000)}))
-      const res=await fetch("/v1/ask",{method:"POST",signal,headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({agent:true,question,history,pending:pending?.kind||"",visible:visible.slice(0,100).map(h=>h.name),listing_ids:follow?last.map(s=>s._id):undefined})})
+      const res=await assistantFetch("/v1/ask",{method:"POST",signal,headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({question,history,pending:pending?.kind||"",visible:visible.slice(0,100).map(h=>h.name),listing_ids:follow?last.map(s=>s._id):undefined})})
       const result=await res.json()
       if(signal.aborted)return
       if(!res.ok){
@@ -110,6 +112,16 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
       if(signal.aborted)return
       clarify(null)
       if(kind==="bookmarks"){reply("Open your saved properties below.");prepare({saved:true});return}
+      if(kind==="my_listings"){
+        if(profile.type!=="owner")return reply("Only an owner account can view its PG listings.")
+        const own=await apiFetch("/api/pg/owner-pgs",{signal,cache:"no-store"})
+        if(signal.aborted)return
+        if(!own.ok)throw Error()
+        const mine=((await own.json()).data||[]).map((h,i)=>({...h,citation:i+1,path:"/"+h._id}))
+        if(!mine.length){reply("You don’t have any PG listings yet.");prepare({ownerList:true});return}
+        reply(`You have ${mine.length} PG ${mine.length===1?"listing":"listings"}:`,mine)
+        prepare({ownerList:true});return
+      }
       const ordinal=question.match(/\b(first|second|third|fourth|fifth)\b/i)
       const pos=ordinal?["first","second","third","fourth","fifth"].indexOf(ordinal[1].toLowerCase())+1:result.position
       let home=pos===-1?visible.slice().sort((a,b)=>a.priceRange-b.priceRange)[0]:visible[pos-1]
@@ -157,6 +169,7 @@ export default function Assistant({listings,refresh,ownerPage=false,opened,close
         </div>
       {action?.guest&&<div className="flex gap-4 my-3 text-blue-700 underline"><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></div>}
       {action?.saved&&<Link className="text-blue-700 underline" to="/bookmarks">View bookmarks</Link>}
+      {action?.ownerList&&<Link className="text-blue-700 underline" to="/pg-list">View my PGs</Link>}
       {action?.task&&<OwnerAssistant kind={action.task} text={action.text} close={()=>prepare(null)} refresh={refresh}/>}
       {action?.kind&&<Action {...action} close={()=>prepare(null)}/>}
       {!turns.length&&!ownerPage&&<div className="flex gap-2 flex-wrap mt-3">{prompts.map(q=><button key={q} className={chip} onClick={()=>ask(q)}>{q}</button>)}</div>}
