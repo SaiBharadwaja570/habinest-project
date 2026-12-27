@@ -36,7 +36,7 @@ Copy-Item ./habinest.env.example $cfg -ErrorAction Stop
 notepad $cfg
 ```
 
-For a demo with AI, set only `GEMINI_API_KEY` and `VOYAGE_API_KEY` and run `node local.mjs --demo "$cfg"`. The Python client also supports the old `Downloads/habinest-ai.env` as a fallback. Demo data is temporary, but requests to AI providers are real. Without keys, use normal filters or basic text search.
+For local AI, set `GEMINI_API_KEY` and `VOYAGE_API_KEY` in `ai-backend/.env`. Use `node local.mjs --demo` for sample data or `node start-local.mjs` for the cluster configured in `backend/.env`.
 
 For connected mode, allow your public IP as a single address in Atlas Network Access for each relevant cluster. Use a development database user limited to the intended databases. Point `$cfg` at your completed file, then run these commands.
 

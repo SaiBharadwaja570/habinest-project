@@ -13,19 +13,18 @@ const demo = args.includes("--demo")
 const read = p => parseEnv(readFileSync(p,"utf8"))
 const keys = Object.keys(read("habinest.env.example"))
 const config = path ? read(path) : demo ? {} : {
-  ...read(resolve(homedir(),"Downloads/sai env.env")),
-  ...read(resolve(homedir(),"Downloads/habinest-ai.env"))
+  ...read(resolve(homedir(),"Downloads/sai env.env"))
 }
-const backend = {}, ai = {}, web = {}
+const backend = {}, web = {}
 for(const key of keys){
   if(!config[key]) continue
   if(key.startsWith("VITE_")){
     if(!/^\/api\/[a-z]+$/.test(config[key])) throw Error("Use relative API paths for "+key)
     web[key]=config[key]
-  }else if(/^(GEMINI_|VOYAGE_)/.test(key)) ai[key]=config[key]
+  }else if(/^(GEMINI_|VOYAGE_)/.test(key)) continue
   else if(!demo) backend[key]=config[key]
 }
-if(!demo) for(const k of keys.filter(k=>!k.startsWith("VITE_")&&k!=="PORT"&&k!=="GEMINI_MODEL"))
+if(!demo) for(const k of keys.filter(k=>!/^(VITE_|GEMINI_|VOYAGE_)/.test(k)&&k!=="PORT"))
   if(!config[k]) throw Error("Missing "+k)
 const windows=process.platform==="win32"
 const venv=existsSync(".venv")?resolve(".venv"):resolve("../venv")
@@ -42,7 +41,7 @@ function launch(cmd,args,cwd,extra){
 }
 launch(process.execPath,[demo?"demo.mjs":"live.mjs"],"backend",{...backend,LOCAL_LOOPBACK:"1",DEMO_PORT:"8121"})
 launch(python,["-m","uvicorn","main:app","--port","8132"],"ai-backend",{
-  ...ai,LANGSMITH_TRACING:"false",LANGCHAIN_TRACING_V2:"false",LIVE_CATALOG:"http://127.0.0.1:8121/api/pg",
+  LANGSMITH_TRACING:"false",LANGCHAIN_TRACING_V2:"false",LIVE_CATALOG:"http://127.0.0.1:8121/api/pg",
   ...(windows?{PYTHONPATH:resolve(venv,"Lib/site-packages")}:{})
 })
 launch(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","5173","--strictPort"],"frontend",web)

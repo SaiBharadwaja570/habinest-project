@@ -15,7 +15,10 @@ vectors = {}
 
 
 def keys():
-    config = dotenv_values(Path("/secrets/ai/keys") if Path("/secrets/ai/keys").is_file() else Path.home() / "Downloads" / "habinest-ai.env", interpolate=False)
+    mounted = Path("/secrets/ai/keys")
+    local = Path(__file__).resolve().with_name(".env")
+    source = mounted if mounted.is_file() else local
+    config = dotenv_values(source, interpolate=False)
     return tuple(os.getenv(k) or config.get(k) for k in ("VOYAGE_API_KEY", "GEMINI_API_KEY"))
 
 
